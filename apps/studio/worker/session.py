@@ -202,7 +202,7 @@ class Session(Commands, Files):
             self.arm_history = []
             raise
         self._session_password = password or None
-        self.log('Viewing ' + selected.name)
+        self.log('Connected to ' + selected.name)
         return self.state()
 
     async def handle(self, method, params):

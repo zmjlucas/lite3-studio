@@ -45,15 +45,15 @@ export default function ArmStatus() {
       </div>
     )}
     {arm?.reason && <div className="status-callout warn">{arm.reason}</div>}
-    <div className="status-action">
+    {arm?.reconnect_required && <div className="status-action">
       <button
         type="button"
-        disabled={!permissions(state).canSample}
-        title="Read fresh joint angles while idle (opening the serial port can reset the arm controller)"
-        onClick={() => void run("sample")}
+        disabled={!permissions(state).canReconnectArm}
+        title="Reconnect the arm controller"
+        onClick={() => void run("reconnect_arm")}
       >
-        <RefreshCw size={13} strokeWidth={1.9}/>Sample
+        <RefreshCw size={13} strokeWidth={1.9}/>Reconnect
       </button>
-    </div>
+    </div>}
   </div>;
 }

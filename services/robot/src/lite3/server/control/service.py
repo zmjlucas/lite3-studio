@@ -104,6 +104,8 @@ class ControlService:
                 worker = threading.Thread(target=self._run, name='lite3-dog-writer', daemon=True)
                 worker.start()
                 self._thread = worker
+                if self._arm_gateway is not None:
+                    self._arm_gateway.start_polling()
         return self
 
     @property
@@ -162,12 +164,16 @@ class ControlService:
             return self._status_locked()
 
     @contextmanager
-    def arm_observation(self):
+    def arm_observation(self, reconnect=False):
         """Reserve idle control during a serial read or reconnect. Stops remain available."""
         with self._lock:
             if self._closed or self.mode == 'disabled' or self._owner.estop:
                 raise ControlError('conflict', 'Arm observation is unavailable')
-            self._owner.require_idle()
+            if reconnect and self._owner.lease and self._arm_gateway:
+                if self._owner.observing or self._arm_gateway.status()['active_operation']:
+                    raise ControlError('conflict', 'The arm is busy')
+            else:
+                self._owner.require_idle()
             self._owner.observing = True
         try:
             yield

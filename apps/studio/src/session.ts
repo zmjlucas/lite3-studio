@@ -59,7 +59,7 @@ export function permissions(state: StudioState) {
   const idle = available && !status.lease_active && !state.controlling && status.dog?.phase === "disarmed"
     && !["preflight", "moving", "stopping"].includes(status.arm?.hardware_operation?.phase)
     && !["preflight", "stopping"].includes(status.arm?.elasticity_operation?.phase);
-  const blocked = state.reviewing ? "Viewing a recording" : !live ? "Connect to a robot" :
+  const blocked = state.reviewing ? "Playback active" : !live ? "Connect to a robot" :
     !available ? "Control unavailable" : latched ? "Emergency stop latched" :
     recovering ? "Stop in progress" : !state.controlling ? "Take control to send commands" :
     state.busy ? "In progress · " + state.busy : "";
@@ -71,7 +71,10 @@ export function permissions(state: StudioState) {
     canAcquire: idle && !latched && !status.deployment_reserved && !state.busy && status.mode === "hardware",
     canReset: available && !status.lease_active && !recovering && !state.controlling &&
       !!status.safety_revision && (latched || status.dog?.phase === "error"),
-    canSample: idle && !latched && !state.busy && !status.deployment_reserved,
+    canReconnectArm: available && !!status.arm?.reconnect_required && !latched && !recovering &&
+      !state.busy && !status.deployment_reserved &&
+      !["preflight", "moving"].includes(status.arm?.hardware_operation?.phase) &&
+      !["preflight", "stopping"].includes(status.arm?.elasticity_operation?.phase),
   };
 }
 
@@ -89,5 +92,5 @@ export function sessionLabel(state: StudioState) {
   if (state.busy === "take_control") return "Requesting control";
   if (state.controlling) return "Controlling";
   if (!state.controlCompatible) return "Control unavailable";
-  return state.status ? "Viewing" : "Connected";
+  return "Connected";
 }

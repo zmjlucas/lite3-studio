@@ -49,6 +49,24 @@ class ArmMotionGateway:
         self._closed = False
         self._failed = False
         self._reason = None
+        self._stop_polling = threading.Event()
+        self._poller = None
+
+    def start_polling(self):
+        with self._gate:
+            if self._closed or self._poller:
+                return
+            self._poller = threading.Thread(target=self._poll, name='r5-feedback', daemon=True)
+            self._poller.start()
+
+    def _poll(self):
+        while not self._stop_polling.wait(0.5):
+            if self.reserve_observation():
+                try:
+                    self.read_reserved_observation()
+                except (FeedbackUnavailable, ArmGatewayError):
+                    # A missing reply can recover. Transport faults block the next reservation.
+                    continue
 
     def status(self):
         transport = self._transport.status()
@@ -463,7 +481,11 @@ class ArmMotionGateway:
                 return
             self._closed = True
             self._reason = 'Arm gateway is closed.'
-            if self._active:
-                self._cancel(self._active, 'shutdown')
-                return
-        self._transport.close()
+            self._stop_polling.set()
+            active = self._active
+            if active:
+                self._cancel(active, 'shutdown')
+        if self._poller:
+            self._poller.join()
+        if not active:
+            self._transport.close()

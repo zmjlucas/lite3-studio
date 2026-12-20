@@ -98,7 +98,7 @@ class ControlApplication:
         gateway = self.arm_gateway
         observation: 'Union[ObservedArmState, ArmGatewayReconnect]'
         try:
-            with self.control.arm_observation():
+            with self.control.arm_observation(reconnect=action == "arm/reconnect"):
                 observation = gateway.read_state() if action == "arm/state" else gateway.reconnect()
         except (OSError, RuntimeError) as error:
             raise ControlError("unavailable", str(error)) from error

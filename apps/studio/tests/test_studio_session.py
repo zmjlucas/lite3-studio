@@ -72,6 +72,11 @@ class StudioTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(studio._session_password)
         self.assertIsNone(studio.control)
 
+    async def test_save_pose_from_measured_angles(self):
+        self.studio.status = {'arm': {'cached_feedback': {'fresh': True, 'position_deg': {'base': 12.5}}}}
+        await self.studio.handle('save_pose', {'name': 'Ready'})
+        self.assertEqual(self.studio.sequence.poses['Ready']['base'], Deg(12.5))
+
     async def test_viewer_can_request_control_when_camera_protocol_differs(self):
         studio = self.studio
         await studio.disconnect()

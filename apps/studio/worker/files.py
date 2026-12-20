@@ -49,9 +49,10 @@ class Files:
             self.recent = []
 
     def save_pose(self, name):
-        if not self.target:
-            raise ValueError('Sync the measured pose or submit a target first')
-        self.sequence.save_pose(name, **{k: Deg(v) for k, v in self.target.items()})
+        positions = self.target or self.measured()
+        if not positions:
+            raise ValueError('Wait for fresh arm feedback or submit a target first')
+        self.sequence.save_pose(name, **{k: Deg(v) for k, v in positions.items()})
         self.modified = True
         return self.sequence.to_dict()
 

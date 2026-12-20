@@ -141,17 +141,16 @@ class ControlTests(unittest.TestCase):
         self.assert_error('conflict', 'control/reset', {'revision': revision})
         self.assertTrue(self.acquire())
 
-    def test_active_sampling_and_reconnect_require_idle_control(self):
+    def test_active_sampling_requires_idle_control(self):
         transport = FakeTransport()
         gateway = ArmMotionGateway('/dev/testR5', clock=self.clock, transport=transport)
         service = hardware_service(self.clock, gateway)
         self.addCleanup(service.close)
         app = ControlApplication(service, gateway)
         lease = self.acquire(service)
-        for action in ('arm/state', 'arm/reconnect'):
-            with self.assertRaises(control.ControlError) as rejected:
-                app.dispatch(action, {})
-            self.assertEqual(rejected.exception.code, 'conflict')
+        with self.assertRaises(control.ControlError) as rejected:
+            app.dispatch('arm/state', {})
+        self.assertEqual(rejected.exception.code, 'conflict')
         self.assertTrue(app.observe_arm()['busy'])
         self.assertFalse(transport.read_entered.is_set())
         service.dispatch('control/release', {'lease': lease})

@@ -32,7 +32,7 @@ const welcome = [
   {
     title: "View first, control when ready",
     icon: Eye,
-    text: "Connect opens in read-only viewing mode. Click Take control in the top bar whenever you're ready to move the robot.",
+    text: "Connect to see live feedback. Click Take control in the top bar whenever you're ready to move the robot.",
   },
 ];
 

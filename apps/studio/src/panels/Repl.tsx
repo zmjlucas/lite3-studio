@@ -66,7 +66,7 @@ export default function Repl() {
           <input
             className="mono"
             aria-label="Command"
-            placeholder="e-30, jog e-30, sync, save pose1"
+            placeholder="e-30, jog e-30, save pose1"
             value={text}
             onChange={e => {
               setText(e.target.value);
@@ -76,7 +76,7 @@ export default function Repl() {
           <span
             className="info-tip"
             role="img"
-            title="Examples: e-30 (offset target), jog e-30 (offset from live reading), sync, save pose1"
+            title="Examples: e-30 (offset target), jog e-30 (offset from live reading), save pose1"
             aria-label="Command syntax help"
           >
             <HelpCircle size={13} aria-hidden="true" />

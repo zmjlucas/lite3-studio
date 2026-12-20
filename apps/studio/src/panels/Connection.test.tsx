@@ -33,11 +33,11 @@ it("limits the default SSH password to the standard route and accepts a manual o
 
 it("keeps the live session during a status outage and restores the viewer on the next sample", () => {
   const stalled = { ...emptyState, connected: true, controlCompatible: true, error: "Timed out" };
-  expect(permissions(stalled)).toMatchObject({ live: true, interrupted: true, canAcquire: false, canSample: false });
+  expect(permissions(stalled)).toMatchObject({ live: true, interrupted: true, canAcquire: false, canReconnectArm: false });
   expect(sessionLabel(stalled)).toBe("Connection interrupted");
   const recovered = { ...stalled, error: undefined, status: { mode: "hardware", dog: { phase: "disarmed" } } };
   expect(permissions(recovered)).toMatchObject({ interrupted: false, canAcquire: true });
-  expect(sessionLabel(recovered)).toBe("Viewing");
+  expect(sessionLabel(recovered)).toBe("Connected");
   expect(sessionLabel({ ...stalled, connected: false, reviewing: true })).toBe("Playback");
 });
 
@@ -69,7 +69,7 @@ it("keeps normal control unavailable on a mismatched service or another owner's 
   const observer = permissions({ ...compatible, status: { ...status, lease_active: true } });
   expect(observer.canAcquire).toBe(false);
   expect(observer.canReset).toBe(false);
-  expect(observer.canSample).toBe(false);
+  expect(observer.canReconnectArm).toBe(false);
   expect(observer.live).toBe(true);
 });
 

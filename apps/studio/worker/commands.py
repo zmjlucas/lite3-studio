@@ -138,6 +138,6 @@ class Commands:
         self.accept_status(asdict(await self.robot.status()))
         measured = self.measured()
         if not measured:
-            raise ValueError('Sync needs a fresh measured position. Sample the arm while idle.')
+            raise ValueError('Sync needs a fresh measured position. Wait for feedback.')
         self.target = dict(measured)
         return self.target

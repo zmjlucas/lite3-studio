@@ -6,9 +6,10 @@ export function fixed(value: unknown, precision = 2) {
 }
 
 export function Age({ sample }: { sample?: { age_s?: number; fresh?: boolean } }) {
-  return <span className={`badge mono status-age${!sample?.fresh ? " warn" : ""}`}>
-    {sample?.age_s == null ? "No sample" :
-      `${sample.fresh ? "Age" : "Stale ·"} ${fixed(sample.age_s)} s`}
+  if (sample?.fresh) return null;
+  return <span className="badge mono status-age warn">
+    {sample?.age_s == null ? "No feedback" :
+      `Stale · ${fixed(sample.age_s)} s`}
   </span>;
 }
 

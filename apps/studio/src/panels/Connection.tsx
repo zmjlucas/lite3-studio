@@ -90,8 +90,6 @@ export default function Connection() {
             <input className="mono" type="number" min="0" step="any" value={String(requirements[key] ?? "")} placeholder="Default"
               onChange={e => limit(key, e.target.value === "" ? undefined : Number(e.target.value))}/>
           </label>)}</div>
-          <label><input type="checkbox" checked={!!requirements.fresh_arm}
-            onChange={e => limit("fresh_arm", e.target.checked)}/> Require fresh arm feedback</label>
           <div className="stack conn-cameras">
             <span className="section-eyebrow">Required cameras</span>
             <div className="rec-source-row">{["wide_angle", "arm", "depth"].map(camera => <label className="rec-source-chip" key={camera}>

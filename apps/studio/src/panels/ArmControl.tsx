@@ -1,6 +1,6 @@
 import { usePanelSession } from "../usePanelSession";
 import { useEffect, useState } from "react";
-import { Bookmark, HelpCircle, Minus, Plus, RefreshCw } from "lucide-react";
+import { Bookmark, Minus, Plus } from "lucide-react";
 import { permissions } from "../session";
 import { useToast } from "../Toast";
 import { joints } from "./ArmStatus";
@@ -21,7 +21,7 @@ export default function ArmControl() {
   const { blocked, send, dialog } = useArmCommand(run);
   const [live, setLive] = useState(false);
   const [pose, setPose] = useState("");
-  const { canSample } = permissions(state);
+  const { canReconnectArm } = permissions(state);
   const arm = state.status?.arm;
   const feedback = arm?.cached_feedback;
   const disabled = !!blocked;
@@ -52,27 +52,10 @@ export default function ArmControl() {
       <Age sample={feedback}/>
       <span className="badge mono arm-step-chip">Step {step}°</span>
     </div>
-    <div className="stack arm-readiness">
-      <div className="row arm-readiness-head">
-        <strong className="arm-owner-state" data-state={state.controlling ? "controlling" : "viewing"}>
-          {state.controlling ? "You have control" : "Viewing"}
-        </strong>
-        {!state.controlling && state.status?.owner && <span className="muted mono">Owner · {state.status.owner}</span>}
-      </div>
-      <div className="row arm-readiness-actions">
-        {arm?.reconnect_required ?
-          <button type="button" disabled={!canSample} title="Reconnect to the arm serial controller (requires idle control)" onClick={() => void run("reconnect_arm")}>Reconnect</button> :
-          <button type="button" disabled={!canSample} title="Read a fresh joint sample (requires idle control; may reset the arm controller)" onClick={() => void run("sample")}>Sample</button>}
-        <button type="button" title="Copy fresh joint readings into targets and clear unsent edits" onClick={async () => { if ((await run("sync")) !== undefined) setPreview({}); }}
-          disabled={!state.connected || state.reviewing || !!state.busy || !feedback?.fresh}>
-          <RefreshCw size={13} strokeWidth={1.9}/>Sync</button>
-        <span className="info-tip" role="img" title="Sample reads fresh angles while idle. Sync copies fresh readings into targets. Preview uses the last reading; Live jog reads live." aria-label="Sampling help">
-          <HelpCircle size={13} aria-hidden="true"/>
-        </span>
-      </div>
-      {inlineError}
+    {arm?.reconnect_required && <button type="button" disabled={!canReconnectArm}
+      onClick={() => void run("reconnect_arm")}>Reconnect arm</button>}
+    {inlineError}
     <ArmHistory/>
-    </div>
     <ManualOptions/>
     <div className="joint-list">
       <div className="joint-heading">
@@ -122,6 +105,9 @@ export default function ArmControl() {
         <span className={blocked ? "warn" : "muted"}>
           {blocked || (edited.length ? "Move " + edited.join(", ") : "Adjust any joint target")}
         </span>
+        {edited.length > 0 && <button type="button" onClick={() => {
+          setPreview({}); setCleared(undefined); clearError();
+        }}>Reset</button>}
         <button type="button" className="primary" disabled={disabled || !edited.length}
           onClick={() => void send("arm.move_to", preview, () => setPreview({}))}>Move arm</button>
       </div>

@@ -15,13 +15,13 @@ export function armBlock(state: StudioState) {
   if (status.deployment_reserved) return "Wait for deployment to finish.";
   if (!controlling && status.lease_active) return "Wait for " + (status.owner || "the current owner") + " to release control.";
   const arm = status.arm;
-  if (arm?.reconnect_required) return controlling ? "Stop and release, then select Reconnect arm." : "Select Reconnect arm.";
+  if (arm?.reconnect_required) return "Select Reconnect arm.";
   if (arm?.motion_enabled === false) return arm.reason || "Arm motion is disabled. Check Diagnostics.";
   const operation = arm?.hardware_operation ?? arm?.elasticity_operation;
   if (["preflight", "moving", "stopping"].includes(operation?.phase)) return "Wait for the current arm operation to finish.";
   if (!controlling) return status.dog?.phase === "disarmed" ? "Select Take control to send a command." : "Wait for the dog to disarm.";
   if (profile?.constraints?.fresh_arm && !arm?.cached_feedback?.fresh) {
-    return "This profile requires fresh feedback. Stop and release, read a fresh sample, then take control.";
+    return "This profile requires fresh feedback. Wait for the next update.";
   }
   return "";
 }

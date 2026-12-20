@@ -140,7 +140,7 @@ export default function SequenceEditor() {
       <button
         type="button"
         disabled={running||(method==="arm.move_to"&&!Object.keys(state.target).length)}
-        title={method==="arm.move_to"&&!Object.keys(state.target).length ? "Sync or set an arm target first" : "Add step"}
+        title={method==="arm.move_to"&&!Object.keys(state.target).length ? "Set an arm target first" : "Add step"}
         onClick={()=>add(makeStep(method,state.target,armDefaults.step))}
       ><Plus size={14}/>Add step</button>
       <fieldset className="seq-reorder" aria-label="Reorder step">
