@@ -2,8 +2,22 @@
 
 @layer panels {
   .panel.status-panel {
-    gap: 10px;
-    padding: 12px;
+    gap: 6px;
+    padding: 8px;
+  }
+  .status-summary, .status-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  @container (min-width: 520px) {
+    .panel.status-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      align-content: start;
+      gap: 12px;
+    }
   }
 
   .status-head {
@@ -72,7 +86,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 7px 9px;
+    padding: 3px 7px;
     min-width: 0;
   }
 
@@ -129,7 +143,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 8px 6px;
+    padding: 4px 6px;
     text-align: center;
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
@@ -179,7 +193,7 @@
   }
 
   .status-panel th {
-    padding: 6px 9px;
+    padding: 3px 7px;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -190,7 +204,7 @@
   }
 
   .status-panel td {
-    padding: 6px 9px;
+    padding: 3px 7px;
     font-size: 12px;
     color: var(--text-primary);
     border-bottom: 1px solid var(--border-subtle);
@@ -211,9 +225,15 @@
     text-transform: capitalize;
   }
 
+  .operation-summary {
+    justify-content: space-between;
+    font-size: 11.5px;
+    padding: 2px 7px;
+  }
+
   .status-ops {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: 4px;
@@ -225,7 +245,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding: 6px 9px;
+    padding: 3px 7px;
     font-size: 11.5px;
     color: var(--text-secondary);
   }
@@ -246,7 +266,7 @@
   }
 
   .status-callout {
-    padding: 7px 9px;
+    padding: 3px 7px;
     font-size: 11.5px;
     line-height: 1.4;
     border: 1px solid var(--border-subtle);

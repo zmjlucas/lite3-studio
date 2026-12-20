@@ -86,10 +86,10 @@ export default function Repl() {
           <Play size={13} />
           Run
         </button>
+        <ManualOptions />
       </form>
-    {inlineError}
+      {inlineError}
       {notice && <span role="alert" className="panel-callout error">{notice}</span>}
-      <ManualOptions />
       {history.length > 0 && (
         <section className="panel-section">
           <h3 className="section-eyebrow">Recent</h3>

@@ -51,10 +51,13 @@ export default function DogControl() {
   }
 
   const dog = state.status?.dog;
+  const mode = dog?.autonomous_action;
+  const autonomous = mode?.phase === "completed" ? mode.enabled : undefined;
   return <div onInputCapture={clearError} className="panel stack dog-control-panel">
     {inlineError}
     <div className="panel-head">
       <h2>Dog control</h2>
+      <span className="muted mono">{dog?.phase}</span>
       <span className="badge">{dog?.feedback?.posture ?? "Unknown"}</span>
     </div>
     {(blocked || dog?.feedback?.reason) && (
@@ -63,20 +66,18 @@ export default function DogControl() {
       </div>
     )}
     <section className="panel-section">
-      <h3 className="section-eyebrow">Posture &amp; mode</h3>
-      <fieldset className="grid2 dog-actions" disabled={!allowed || keyboard || preparing}>
+      <fieldset className="grid3 dog-actions" disabled={!allowed || keyboard || preparing}>
         <button type="button" onClick={() => execute("stand_up")}>Stand up</button>
         <button type="button" onClick={() => execute("lie_down")}>Lie down</button>
         <button type="button" aria-pressed={!!dog?.stand_still} className={dog?.stand_still ? "chosen" : ""}
           onClick={() => execute("stand_still", { enabled: !dog?.stand_still })}>
           Stand still {dog?.stand_still ? "on" : "off"}</button>
         <button type="button" disabled={!dog?.crawl_supported} onClick={() => execute("toggle_crawl")}>Toggle crawl</button>
-        <button type="button" onClick={() => execute("set_autonomous", { enabled: true })}>Autonomous on</button>
-        <button type="button" onClick={() => execute("set_autonomous", { enabled: false })}>Autonomous off</button>
+        <button type="button" aria-pressed={autonomous} onClick={() => execute("set_autonomous", { enabled: true })}>Autonomous on</button>
+        <button type="button" aria-pressed={autonomous == null ? undefined : !autonomous} onClick={() => execute("set_autonomous", { enabled: false })}>Autonomous off</button>
       </fieldset>
     </section>
     <section className="panel-section">
-      <h3 className="section-eyebrow">Parameters</h3>
       <div className="grid3 dog-params">
         <label>Speed <span className="param-unit">m/s</span><input className="mono" type="number" min="0.01" max="1" step="0.01" value={speed}
           onChange={e => setSpeed(Number(e.target.value))}/></label>
@@ -97,13 +98,13 @@ export default function DogControl() {
         <span className="info-tip" role="img" title="In keyboard mode, focus the pad and hold a key to move; release to stop." aria-label="Keyboard drive help">
           <HelpCircle size={13} aria-hidden="true" />
         </span>
+        <button type="button" className={keyboard ? "dog-kb-toggle armed" : "dog-kb-toggle"}
+          disabled={preparing || (!allowed && !keyboard)}
+          onClick={() => void toggle()}><Keyboard size={15} strokeWidth={1.8}/>
+          {keyboard ? "Stop keyboard drive" : preparing ? "Preparing…" : "Keyboard drive"}</button>
       </div>
       {keyboard && (speed <= 0 || turn <= 0) &&
         <span className="panel-callout warn">Speed and turn rate must be positive.</span>}
-      <button type="button" className={keyboard ? "dog-kb-toggle armed" : "dog-kb-toggle"}
-        disabled={preparing || (!allowed && !keyboard)}
-        onClick={() => void toggle()}><Keyboard size={15} strokeWidth={1.8}/>
-        {keyboard ? "Stop keyboard drive" : preparing ? "Preparing…" : "Keyboard drive"}</button>
       <fieldset aria-label="Dog movement" className={keyboard ? "drive-pad armed grid3" : "drive-pad grid3"} ref={pad}
         tabIndex={keyboard ? 0 : -1}
         onMouseDown={e => { if (keyboard) { e.preventDefault(); pad.current?.focus(); } }}
@@ -114,14 +115,10 @@ export default function DogControl() {
           }
         }} onKeyUp={e => drive.release(e.code)}>
         {Object.entries(bindings).map(([code, [method, label, axis]]) =>
-          keyboard ? <span key={code} className="drive-key"><kbd>{code.slice(-1)}</kbd><small>{label}</small></span> :
-            <button type="button" key={code} disabled={!allowed || preparing} onClick={() =>
+          keyboard ? <span key={code} data-key={code} className="drive-key"><kbd>{code.slice(-1)}</kbd><small>{label}</small></span> :
+            <button type="button" key={code} data-key={code} disabled={!allowed || preparing} onClick={() =>
               execute(method, { speed: axis === "yaw" ? turn : speed, duration })}>{label}</button>)}
       </fieldset>
     </section>
-    <div className="panel-footer-meta">
-      <span>Phase</span>
-      <span className="mono">{dog?.phase || "—"}</span>
-    </div>
   </div>;
 }

@@ -85,7 +85,7 @@ export default function TelemetryPlots() {
           </span>
         </div>
         <div className="plot-chart">
-          <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-label={axis}>
+          <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-label={axis}>
             <line x1="0" y1={baseline} x2={width} y2={baseline} className="plot-baseline" vectorEffect="non-scaling-stroke"/>
             {areaPath && <path d={areaPath} className="plot-area"/>}
             {linePath && <path d={linePath} className="plot-stroke" vectorEffect="non-scaling-stroke"/>}

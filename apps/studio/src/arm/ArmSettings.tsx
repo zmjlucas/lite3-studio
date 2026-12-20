@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useId, useContext, useEffect, useState, type ReactNode } from "react";
 import { HelpCircle } from "lucide-react";
 import Dropdown from "../Dropdown";
 import { defaultsKey, fields, initialOptions, optionError, readOptions, type ArmOptions } from "./options";
@@ -82,17 +82,21 @@ export function ArmDefaults() {
 
 export function ManualOptions() {
   const { overrides, change, defaults, effective } = useArmOptions();
+  const id = useId();
   const edited = Object.keys(overrides).length > 0;
-  return <details className={edited ? "manual-options has-overrides" : "manual-options"}>
-    <summary title="Blank fields inherit from Settings. Overrides clear when control is released.">
-      <span className="manual-options-title">{edited ? "Session overrides" : "Motion settings"}</span>
-      <span className="mono manual-options-summary">
-        {effective.tolerance}° · {effective.timeout} s · {effective.speed}°/s · {effective.jogSpeed}°/s jog
-      </span>
-    </summary>
-    <div className="stack manual-options-body">
-      <Fields values={overrides} update={change} fallback={defaults}/>
-      {edited && <button type="button" onClick={() => change({})}>Clear overrides</button>}
+  const error = optionError(effective);
+  return <>
+    <button type="button" popoverTarget={id} className={error ? "error" : edited ? "chosen" : ""}>
+      Options{edited ? " •" : ""}
+    </button>
+    <div id={id} popover="auto" className="panel-popover">
+      <div className="stack">
+        <h2>Motion options</h2>
+        <span className="muted">Blank fields use the defaults. Release control to clear overrides.</span>
+        <Fields values={overrides} update={change} fallback={defaults}/>
+        {error && <span className="field-error" role="alert">{error}</span>}
+        {edited && <button type="button" onClick={() => change({})}>Clear overrides</button>}
+      </div>
     </div>
-  </details>;
+  </>;
 }

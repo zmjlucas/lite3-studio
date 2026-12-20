@@ -50,16 +50,16 @@ type Placement = [PanelId, PanelId?, ("right" | "below" | "within")?, number?];
 const panels: Record<Preset, Placement[]> = {
   Monitor: [
     ["wide"], ["armCamera", "wide", "within"], ["rgb", "wide", "within"], ["depth", "wide", "within"],
-    ["dogStatus", "wide", "right", 320], ["armStatus", "dogStatus", "below"], ["plots", "armStatus", "within"],
+    ["dogStatus", "wide", "right", 336], ["armStatus", "dogStatus", "below"], ["plots", "armStatus", "within"],
   ],
   Control: [
-    ["wide"], ["armControl", "wide", "right", 405], ["dogControl", "armControl", "within"],
-    ["speaker", "armControl", "within"], ["repl", "wide", "below", 215],
+    ["wide"], ["armControl", "wide", "right", 420], ["dogControl", "armControl", "within"],
+    ["speaker", "armControl", "within"], ["repl", "wide", "below", 230],
     ["armCamera", "wide", "right"], ["dogStatus", "repl", "within"], ["armStatus", "repl", "within"],
   ],
   Teach: [
-    ["sequence"], ["armControl", "sequence", "right", 405], ["dogControl", "armControl", "within"],
-    ["armCamera", "armControl", "below"], ["python", "sequence", "below", 232],
+    ["sequence"], ["armControl", "sequence", "right", 420], ["dogControl", "armControl", "within"],
+    ["armCamera", "armControl", "below", 338], ["python", "sequence", "below", 240],
     ["wide", "armCamera", "within"],
   ],
   Review: [

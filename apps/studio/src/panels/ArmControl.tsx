@@ -49,17 +49,19 @@ export default function ArmControl() {
     <div className="row arm-heading">
       <h2>Arm targets</h2>
       <span className={live ? "badge error jog-mode" : "badge focus preview-mode"}>{live ? "Live jog" : "Preview"}</span>
+      <ManualOptions/>
+      <ArmHistory/>
+    </div>
+    <div className="row arm-feedback">
       <Age sample={feedback}/>
       <span className="badge mono arm-step-chip">Step {step}°</span>
+      {arm?.reconnect_required && <button type="button" disabled={!canReconnectArm}
+        onClick={() => void run("reconnect_arm")}>Reconnect arm</button>}
     </div>
-    {arm?.reconnect_required && <button type="button" disabled={!canReconnectArm}
-      onClick={() => void run("reconnect_arm")}>Reconnect arm</button>}
     {inlineError}
-    <ArmHistory/>
-    <ManualOptions/>
     <div className="joint-list">
       <div className="joint-heading">
-        <span>Joint</span><span>Read °</span><span>Target °</span><span>Step</span>
+        <span>Joint</span><span>Read °</span><span>Preview</span><span>Target °</span><span>Step</span>
       </div>
       {joints.map(joint => {
         const measured = positions[joint];
@@ -67,6 +69,8 @@ export default function ArmControl() {
         return <div key={joint} className={"joint-row" + (joint in preview ? " edited" : "")}>
           <label htmlFor={"target-" + joint}>{joint}</label>
           <span className="joint-read mono">{fixed(measured, 1)}</span>
+          <Range label={joint + " preview"} min={-limits[joint]} max={limits[joint]} step={0.1}
+            value={value} onChange={angle => setPreview({ ...preview, [joint]: angle })}/>
           <input id={"target-" + joint} className="mono" type="number" step="any" min={-limits[joint]} max={limits[joint]}
             aria-label={joint + " target in degrees"} placeholder="Unset" value={cleared === joint ? "" : value ?? ""}
             onBlur={() => setCleared(undefined)} onChange={event => {
@@ -84,8 +88,7 @@ export default function ArmControl() {
               onKeyDown={event => { if (event.repeat) event.preventDefault(); }}
               onClick={() => adjust(joint, direction)}><Icon size={14} strokeWidth={2}/></button>;
           })}</div>
-          <Range label={joint + " preview"} min={-limits[joint]} max={limits[joint]} step={0.1}
-            value={value} onChange={angle => setPreview({ ...preview, [joint]: angle })}/>
+
         </div>;
       })}
     </div>

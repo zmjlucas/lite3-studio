@@ -86,9 +86,9 @@
   .settings-general .update-settings { gap: 8px; }
   .settings-window .arm-defaults { padding-left: 16px; border-left: 1px solid var(--border-subtle); }
   .panel.deploy-panel:not(.diagnostics-panel > *) { grid-template-columns: 320px minmax(0, 1fr); }
-  .deploy-controls .panel-head { flex-direction: column; align-items: stretch; gap: 12px; }
-  .deploy-controls { gap: 16px; }
-  .deploy-controls .deploy-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deploy-panel:not(.diagnostics-panel > *) .deploy-controls .panel-head { flex-direction: column; align-items: stretch; gap: 12px; }
+  .deploy-panel:not(.diagnostics-panel > *) .deploy-controls { gap: 16px; }
+  .deploy-panel:not(.diagnostics-panel > *) .deploy-controls .deploy-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .deploy-results, .deploy-results .panel-code-wrap, .deploy-results .panel-code { min-height: 0; flex: 1; }
   .deploy-results .panel-code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .connection-panel .segmented-actions { align-self: start; }
@@ -118,7 +118,7 @@
     .settings-window > *, .deploy-controls, .connection-panel > * { flex-shrink: 0; }
     .settings-window .arm-defaults { border: 0; padding: 0; }
     .settings-window > * { width: 100%; }
-    .deploy-results { min-height: 200px; }
+    .deploy-panel:not(.diagnostics-panel > *) .deploy-results { min-height: 200px; }
     .conn-requirements > .grid2, .conn-requirements > .grid3 { grid-template-columns: 1fr; }
   }
 }

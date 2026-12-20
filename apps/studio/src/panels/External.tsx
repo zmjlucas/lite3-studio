@@ -45,6 +45,7 @@ function PythonPreview() {
     }
   }
   return <div onInputCapture={clearError} className="panel stack python-panel">
+    <div className="python-header">
     <div className="python-toolbar">
       <Dropdown label="Export style" value={mode} onChange={setMode} options={[
         {value:"readable",label:"Readable Python",icon:Code2},
@@ -56,6 +57,7 @@ function PythonPreview() {
     <label className="python-target">Script target
       <input className="mono" value={target} onChange={e=>setTarget(e.target.value)}/>
     </label>
+    </div>
     {state.exportSettings && <div className="python-meta">
       <span className={state.exportSettings.strict?"badge ok":"badge warn"}>
         {state.exportSettings.strict?"Strict":"Relaxed"}

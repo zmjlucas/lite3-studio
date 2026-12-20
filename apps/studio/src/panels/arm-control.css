@@ -2,14 +2,13 @@
 
 @layer panels {
   .arm-control {
-    gap: 10px;
-    padding-bottom: 0;
-    scroll-padding-bottom: 104px;
+    gap: 6px;
+    padding: 8px 10px 0;
   }
 
   .arm-heading {
     gap: 6px;
-    padding-bottom: 9px;
+    padding-bottom: 4px;
     border-bottom: 1px solid var(--border-subtle);
     font-size: 12px;
   }
@@ -33,7 +32,7 @@
   }
 
   .joint-list {
-    --hit: 28px;
+    --hit: 26px;
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: 4px;
@@ -44,12 +43,12 @@
   .joint-row {
     display: grid;
     align-items: center;
-    grid-template-columns: minmax(66px, 1fr) minmax(44px, 0.72fr) minmax(64px, 1.1fr) calc(2 * var(--hit) + 4px);
-    gap: 6px 8px;
+    grid-template-columns: 64px 48px minmax(36px, 1fr) 64px calc(2 * var(--hit) + 4px);
+    gap: 6px;
   }
 
   .joint-heading {
-    padding: 6px 10px;
+    padding: 3px 6px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border-subtle);
     font-size: 10px;
@@ -68,7 +67,7 @@
   }
 
   .joint-row {
-    padding: 9px 10px 6px;
+    padding: 3px 6px;
     transition: background-color 110ms ease;
   }
 
@@ -149,8 +148,7 @@
   }
 
   .joint-row .range {
-    grid-column: 1 / -1;
-    margin-top: -1px;
+    min-width: 0;
   }
 
   .arm-save-pose {
@@ -162,12 +160,12 @@
   }
 
   .arm-submit {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin: auto -12px 0;
-    padding: 9px 12px 10px;
-    gap: 7px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    margin: auto -10px 0;
+    padding: 6px 10px;
+    gap: 8px;
     background: var(--bg-chrome);
     border-top: 1px solid var(--border-default);
     transition: background-color 120ms ease, border-color 120ms ease;
@@ -194,7 +192,8 @@
   }
 
   .arm-actions {
-    gap: 8px;
+    gap: 4px;
+    flex-wrap: nowrap;
   }
 
   .arm-actions span {
@@ -223,7 +222,10 @@
     }
   }
 
-  @container (max-width: 265px) {
+  .arm-feedback button, .arm-heading button { padding: 2px 7px; min-height: 24px; font-size: 11.5px; }
+  .arm-feedback button { margin-left: auto; }
+  .arm-feedback { min-height: 22px; }
+  @container (max-width: 325px) {
     .joint-heading,
     .joint-row {
       grid-template-columns: 1fr 1fr;
@@ -236,16 +238,6 @@
     .joint-steps {
       gap: 6px;
       justify-content: flex-start;
-    }
-  }
-
-  @media (pointer: coarse) {
-    .joint-list {
-      --hit: 44px;
-    }
-
-    .joint-row .range {
-      height: 44px;
     }
   }
 

@@ -9,6 +9,8 @@
     background: var(--bg-panel);
   }
 
+  .camera:has(> .inline-error) { grid-template-rows: 28px auto minmax(0, 1fr) 24px; }
+
   .camera-bar {
     display: flex;
     align-items: center;
@@ -303,6 +305,8 @@
     .camera {
       grid-template-rows: auto minmax(0, 1fr) auto;
     }
+
+    .camera:has(> .inline-error) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 
     .camera-bar {
       display: grid;

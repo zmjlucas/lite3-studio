@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { ArmOutcome } from "../bridge/client";
 import { type Session, useSession } from "../session";
@@ -31,22 +31,17 @@ function Result({ result }: { result: ArmOutcome }) {
 
 export function ArmHistory() {
   const { state: { armHistory: history = [] } } = useSession();
-  const [latest] = history;
-  const failure = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    failure.current?.scrollIntoView({ block: "nearest" });
-  }, [latest?.id]);
-  if (!latest) return null;
-  const failed = latest.phase !== "completed";
-  return <div className="arm-history">
-    {failed && <div ref={failure} role="status" className="arm-miss">
-      <div className="row warn"><AlertTriangle size={14}/>Previous arm action</div>
-      <Result result={latest}/>
-    </div>}
-    <details><summary>Arm history · {history.length} {failed ? "" : "· Last action completed"}</summary>
+  const id = useId();
+  const failed = history.length && history[0].phase !== "completed";
+  return <>
+    <button type="button" popoverTarget={id} disabled={!history.length} className={failed ? "warn" : ""}>
+      {failed ? <AlertTriangle size={13}/> : null}History ({history.length})
+    </button>
+    <div id={id} popover="auto" className="panel-popover">
+      <h2>Arm history</h2>
       {history.map(item => <Result result={item} key={item.id}/>)}
-    </details>
-  </div>;
+    </div>
+  </>;
 }
 
 type Request = { method: ArmMethod; args: ReturnType<typeof motionOptions> & Record<string, unknown> };

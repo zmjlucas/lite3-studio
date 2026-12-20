@@ -45,7 +45,6 @@
     border-bottom: 0;
   }
 
-  .arm-miss,
   .arm-next {
     padding: 8px 10px;
     background: var(--bg-panel);
@@ -53,49 +52,7 @@
     border-radius: 4px;
   }
 
-  .arm-miss {
-    border-left: 2px solid var(--warn);
-    border-color: color-mix(in oklch, var(--warn) 34%, transparent);
-    border-left-color: var(--warn);
-    background: var(--warn-soft);
-  }
-
-  .arm-miss > .row {
-    margin-bottom: 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-
-  .arm-history {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .arm-history details {
-    background: var(--bg-panel);
-    border: 1px solid var(--border-subtle);
-    border-radius: 4px;
-    padding: 0 9px;
-  }
-
-  .arm-history details summary {
-    padding: 5px 0;
-    font-size: 11.5px;
-    font-weight: 520;
-    color: var(--text-secondary);
-  }
-
-  .arm-history details[open] {
-    max-height: 260px;
-    overflow: auto;
-    padding-bottom: 8px;
-  }
-
-  .arm-history details .arm-result {
-    padding: 7px 0;
-    border-top: 1px solid var(--border-subtle);
-  }
+  .panel-popover .arm-result { padding: 8px 0; border-top: 1px solid var(--border-subtle); }
 
   .arm-next p {
     margin-top: 5px;

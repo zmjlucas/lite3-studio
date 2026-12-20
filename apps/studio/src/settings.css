@@ -56,14 +56,6 @@
     margin-left: auto;
   }
 
-  .manual-options summary {
-    line-height: 1.5;
-  }
-
-  .manual-options[open] summary {
-    margin-bottom: 4px;
-  }
-
   .tutorial-replay {
     width: 100%;
     justify-content: center;

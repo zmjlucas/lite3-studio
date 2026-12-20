@@ -292,7 +292,6 @@ export default function Camera({ id, state }: { id: CameraId; state: StudioState
         }
       }}
     >
-      {inlineError}
       <div onInputCapture={clearError} className="camera-bar">
         <Dropdown
           label="Camera source"
@@ -384,6 +383,7 @@ export default function Camera({ id, state }: { id: CameraId; state: StudioState
           <Maximize2 size={13} strokeWidth={1.9} />
         </button>
       </div>
+      {inlineError}
       <div
         ref={stageRef}
         className={"camera-view" + (zoom > MIN_ZOOM ? " zoomed" : "") + (dragging ? " dragging" : "")}

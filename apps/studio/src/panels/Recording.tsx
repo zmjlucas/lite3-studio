@@ -154,29 +154,33 @@ export default function Recording({timeline}:{timeline:boolean}) {
       <div className="timeline-scrubber">
         <Range label="Review time" min={0} max={review.duration} step={.001} value={state.cursor??0} onChange={jump}/>
       </div>
-      {ages.length>0&&<div className="timeline-meta">
-        <div className="timeline-ages">{ages.map(([k,v])=>
-          <span key={k} className="badge mono">{k} {(Number(v)/1e6).toFixed(0)} ms</span>)}</div>
-        <span className="info-tip" role="img" title="Samples share one timeline, though sensor clocks can differ slightly." aria-label="Timeline sync note">
-          <HelpCircle size={13} aria-hidden="true"/>
-        </span>
-      </div>}
-      {gaps.map(([k,v])=><div key={k} className="panel-callout error"><span className="mono">{k}</span> · {String(v)}</div>)}
-      {bookmarks.length>0&&<div className="timeline-bookmarks">
-        <span className="section-eyebrow">Bookmarks</span>
-        {bookmarks.map((b,i)=><button type="button" key={i} className="timeline-chip" onClick={()=>jump(b.seconds)}>
-          <Bookmark size={11}/>{b.label}
-        </button>)}
-      </div>}
-      {steps.length>0&&<div className="timeline-steps">{steps.map((step,i)=><div className="timeline-step-row" key={i}>
-        <input type="checkbox" aria-label={"Select step " + (i+1)} checked={selected.includes(i)}
-          onChange={e=>setSelected(e.target.checked?[...selected,i]:selected.filter(x=>x!==i))}/>
-        <button type="button" className="timeline-step-jump" onClick={()=>jump(step.seconds)}>
-          <span className="step-index mono">{String(i+1).padStart(2,"0")}</span>
-          <span>{step.label}</span>
-        </button>
-        {step.phase&&<span className="badge mono">{step.phase}</span>}
-      </div>)}</div>}
+      <div className="timeline-events">
+        {ages.length>0&&<div className="timeline-meta">
+          <div className="timeline-ages">{ages.map(([k,v])=>
+            <span key={k} className="badge mono">{k} {(Number(v)/1e6).toFixed(0)} ms</span>)}</div>
+          <span className="info-tip" role="img" title="Samples share one timeline, though sensor clocks can differ slightly." aria-label="Timeline sync note">
+            <HelpCircle size={13} aria-hidden="true"/>
+          </span>
+        </div>}
+        {gaps.map(([k,v])=><div key={k} className="panel-callout error"><span className="mono">{k}</span> · {String(v)}</div>)}
+        {bookmarks.length>0&&<div className="timeline-bookmarks">
+          <span className="section-eyebrow">Bookmarks</span>
+          {bookmarks.map((b,i)=><button type="button" key={i} className="timeline-chip" onClick={()=>jump(b.seconds)}>
+            <Bookmark size={11}/>{b.label}
+          </button>)}
+        </div>}
+        {steps.length>0&&<div className="timeline-steps">{steps.map((step,i)=><div className="timeline-step-row" key={i}>
+          <input type="checkbox" aria-label={"Select step " + (i+1)} checked={selected.includes(i)}
+            onChange={e=>setSelected(e.target.checked?[...selected,i]:selected.filter(x=>x!==i))}/>
+          <button type="button" className="timeline-step-jump" onClick={()=>jump(step.seconds)}>
+            <span className="step-index mono">{String(i+1).padStart(2,"0")}</span>
+            <span>{step.label}</span>
+          </button>
+          {step.phase&&<span className="badge mono">{step.phase}</span>}
+        </div>)}</div>}
+        {warnings.map((w,i)=><span className="panel-callout error" key={i}>{w}</span>)}
+        {review.event&&<details className="panel-disclosure"><summary>Recorded event</summary><pre className="mono">{JSON.stringify(review.event,null,2)}</pre></details>}
+      </div>
       <div className="timeline-convert">
         <label title="Keep relative joint/motion deltas instead of absolute positions">
           <input type="checkbox" checked={relative} onChange={e=>setRelative(e.target.checked)}/>Keep relative moves
@@ -186,8 +190,6 @@ export default function Recording({timeline}:{timeline:boolean}) {
           Convert to sequence
         </button>
       </div>
-      {warnings.map((w,i)=><span className="panel-callout error" key={i}>{w}</span>)}
-      {review.event&&<details className="panel-disclosure"><summary>Recorded event</summary><pre className="mono">{JSON.stringify(review.event,null,2)}</pre></details>}
     </>}
   </div>
 }
