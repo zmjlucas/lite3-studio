@@ -61,7 +61,7 @@ async def serve(input_stream, output):
         except Exception as error:
             emit(request_id=identity, error=str(error))
         finally:
-            if method not in ('state', 'subscribe', 'unsubscribe', 'preview'):
+            if method not in ('state', 'check_updates', 'subscribe', 'unsubscribe', 'preview'):
                 session.update()
 
     shutdown = None

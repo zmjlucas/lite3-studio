@@ -1,3 +1,4 @@
+import { UpdatePill } from "./Updates";
 import { useState, type ReactNode } from "react";
 import { open as openFile } from "@tauri-apps/plugin-dialog";
 import {
@@ -90,6 +91,7 @@ export default function Home({
           </>
         )}
         <div className="home-header-actions">
+      <UpdatePill/>
           <button
             type="button"
             className="home-link home-palette-trigger"

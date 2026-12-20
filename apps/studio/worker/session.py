@@ -206,6 +206,10 @@ class Session(Commands, Files):
         return self.state()
 
     async def handle(self, method, params):
+        if method == 'check_updates':
+            from .updates import check_updates
+
+            return await asyncio.to_thread(check_updates, __version__)
         if method == 'state':
             return self.state()
         if method in ('subscribe', 'unsubscribe'):

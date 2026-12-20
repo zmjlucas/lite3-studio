@@ -18,6 +18,7 @@ pub fn run() {
     let builder = builder.menu(menu::build).on_menu_event(menu::handle);
     builder
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             sidecar::start(app.handle().clone())?;
             windows::open(app)?;

@@ -1,3 +1,4 @@
+import { UpdateSettings } from "./Updates";
 import { BookOpen, Moon, Settings as Gear, Sun } from "lucide-react";
 import type { Theme } from "./theme";
 import { ArmDefaults } from "./arm/ArmSettings";
@@ -51,6 +52,7 @@ export function SettingsContent({
         </div>
       </fieldset>
       <hr className="settings-divider" />
+      <UpdateSettings/>
       <ArmDefaults />
       {replay && (
         <>

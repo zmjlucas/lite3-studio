@@ -9,6 +9,7 @@ import { Workspace, type WorkspaceHandle, type WorkspaceSummary } from "./worksp
 import { useViewMenu } from "./workspace/viewMenu";
 import { presets, type PanelId } from "./workspace/presets";
 import { SessionContext, reportFailure, type RunOptions, emptyState, permissions, preferredProfile } from "./session";
+import { UpdatesProvider } from "./Updates";
 import { ToastProvider } from "./Toast";
 import CommandPalette from "./CommandPalette";
 import { buildCommands, shouldIgnoreGlobalShortcut } from "./paletteCommands";
@@ -331,6 +332,7 @@ export default function App() {
     edit: value => { if (permissions(state).canEdit) setSelected(value); },
     open: openTarget,
   }}>
+    <UpdatesProvider version={checkingInstall ? "—" : state.sdk}>
     <ArmSettingsProvider controlling={state.controlling}>
     <main className="studio-app">
       {home ? <Home {...settings} tool={tool} back={() => setTool(tool === "python" ? "sequence" : undefined)}
@@ -392,6 +394,7 @@ export default function App() {
       </UtilityWindow>
     )}
     </ArmSettingsProvider>
+    </UpdatesProvider>
     {challenge && <HostKey key={challenge.key.host} request={challenge}/>}
     {confirmDisconnect && <Confirm title="Disconnect from robot" accept="Disconnect"
       close={() => setConfirmDisconnect(false)} submit={() => void run("disconnect", { force: interrupted }, { global: true })}>

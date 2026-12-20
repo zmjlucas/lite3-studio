@@ -236,3 +236,25 @@
     min-width: 112px;
   }
 }
+
+@layer overlays {
+  .update-pill { min-height: 19px; font-size: 11px; padding: 1px 8px; background: var(--focus-soft); color: var(--focus); }
+  .update-popover {
+    position: fixed;
+    inset: 56px 12px auto auto;
+    margin: 0;
+    width: min(440px, 94vw);
+    max-height: calc(100vh - 72px);
+    overflow: auto;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+    color: var(--text-primary);
+    padding: 16px;
+    font-size: 12.5px;
+    white-space: normal;
+  }
+  .update-popover p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; margin: 12px 0; }
+  .update-popover .row, .update-settings .row { flex-wrap: wrap; gap: 6px; }
+  .update-settings label { display: flex; gap: 6px; align-items: center; font-size: 11.5px; }
+}

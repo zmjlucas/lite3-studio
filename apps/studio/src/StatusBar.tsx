@@ -1,3 +1,4 @@
+import { UpdatePill } from "./Updates";
 import { useEffect, useState } from "react";
 import { CircleDot, Radio, TriangleAlert } from "lucide-react";
 import { useSession } from "./session";
@@ -29,6 +30,7 @@ export default function StatusBar() {
         <TriangleAlert size={12}/>Protocol mismatch</button> :
         state.service && state.sdk !== state.service && <span className="badge warn status-badge">Versions differ</span>}
     </span>
+      <UpdatePill/>
     <div style={{ flex: 1 }} />
     <span className="status-group">
       {state.connected && metrics && <span className="mono">{metrics.fps.toFixed(1)} fps · {metrics.latency?.toFixed(0) ?? "—"} ms</span>}
