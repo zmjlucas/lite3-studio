@@ -18,8 +18,8 @@
   }
 
   .utility-window-root > .panel {
-    height: auto;
-    min-height: 100%;
+    height: 100%;
+    min-height: 0;
     padding: 16px 18px 20px;
   }
 
@@ -29,7 +29,8 @@
     transform: translateX(-50%);
     margin: 0;
     padding: 0;
-    width: min(560px, 92vw);
+    width: min(780px, 92vw);
+    height: min(590px, calc(100vh - 84px));
     max-height: calc(100vh - 84px);
     display: flex;
     flex-direction: column;
@@ -68,5 +69,56 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+  }
+}
+
+@layer overlays {
+  .utility-window-root, .utility-fallback-body { container-type: size; }
+  .utility-fallback:has(.settings-window) { width: min(680px, 92vw); height: min(530px, calc(100vh - 84px)); }
+  .utility-fallback-body > .panel { height: 100%; padding: 16px; }
+  .panel.settings-window, .panel.deploy-panel:not(.diagnostics-panel > *) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .settings-general, .settings-window .arm-defaults { align-self: start; gap: 12px; }
+  .settings-general .update-settings { gap: 8px; }
+  .settings-window .arm-defaults { padding-left: 16px; border-left: 1px solid var(--border-subtle); }
+  .panel.deploy-panel:not(.diagnostics-panel > *) { grid-template-columns: 320px minmax(0, 1fr); }
+  .deploy-controls .panel-head { flex-direction: column; align-items: stretch; gap: 12px; }
+  .deploy-controls { gap: 16px; }
+  .deploy-controls .deploy-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deploy-results, .deploy-results .panel-code-wrap, .deploy-results .panel-code { min-height: 0; flex: 1; }
+  .deploy-results .panel-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .connection-panel .segmented-actions { align-self: start; }
+  .connection-panel .segmented-actions button { min-width: 124px; }
+  .connection-panel .segmented-actions button[aria-pressed="true"] { background: var(--focus-soft); color: var(--focus); }
+  .connection-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-default); }
+  .connection-footer button { width: auto; min-width: 124px; min-height: 32px; }
+  .connection-footer .conn-save-btn { margin-left: auto; }
+  .conn-target .mono, .deploy-profile { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn-requirements { gap: 16px; }
+  .connection-footer { flex-wrap: nowrap; }
+  .connection-footer .inline-error { min-width: 0; flex: 1; }
+  @container (max-height: 500px) {
+    .utility-fallback-body > .connection-panel, .utility-window-root > .connection-panel { padding-block: 8px; gap: 6px; }
+    .connection-panel .panel-card { padding: 6px; gap: 4px; }
+    .conn-form, .conn-requirements { gap: 6px; }
+    .conn-form .panel-section { gap: 2px; }
+    .conn-form label { gap: 2px; }
+    .connection-footer { padding-top: 4px; }
+    .conn-pose .grid2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @container (max-width: 620px) or (max-height: 408px) {
+    .panel.settings-window, .panel.deploy-panel:not(.diagnostics-panel > *) {
+      display: flex;
+      flex-direction: column;
+    }
+    .settings-window > *, .deploy-controls, .connection-panel > * { flex-shrink: 0; }
+    .settings-window .arm-defaults { border: 0; padding: 0; }
+    .settings-window > * { width: 100%; }
+    .deploy-results { min-height: 200px; }
+    .conn-requirements > .grid2, .conn-requirements > .grid3 { grid-template-columns: 1fr; }
   }
 }

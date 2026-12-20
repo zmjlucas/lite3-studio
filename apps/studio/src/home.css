@@ -5,7 +5,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    overflow: auto;
+    overflow: hidden;
     background: var(--bg-canvas);
   }
 
@@ -85,7 +85,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 0 40px;
+    padding: 12px 0;
   }
 
   .launcher-card {
@@ -338,7 +338,10 @@
   .home-tool {
     width: min(640px, 94%);
     min-height: 0;
-    margin: 16px auto 32px;
+    margin: 12px auto;
+    height: 100%;
+    overflow: hidden;
+    flex: 1;
     display: flex;
     flex-direction: column;
     background: var(--bg-panel);
@@ -356,12 +359,19 @@
   }
 
   .home-tool > .panel {
-    height: auto;
+    height: 100%;
   }
 
   .home-tool:is([data-tool="sequence"], [data-tool="python"], [data-tool="logs"]) {
     width: min(1120px, 94%);
     flex: 1;
+  }
+
+  @media (max-height: 660px) {
+    .launcher-connect, .launcher-tools { padding: 16px 20px; }
+    .tool-list { gap: 4px; }
+    .tool-row { min-height: 52px; padding-block: 6px; }
+    .launcher-connect .profile-label { margin-top: 12px; }
   }
 
   @media (max-width: 680px) {

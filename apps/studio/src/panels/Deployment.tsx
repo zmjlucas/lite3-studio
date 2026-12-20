@@ -30,6 +30,7 @@ export default function Deployment({ diagnostics = false }: {diagnostics?: boole
     (!state.connected || permissions(state).idle || !state.controlCompatible);
   async function service(action: string) {
     setWorking(action);
+    setOutput(undefined);
     if (action === "inspect") setInspection(undefined);
     const result = await run("service", { action, profile: selected, password: password || undefined });
     setWorking("");
@@ -41,7 +42,7 @@ export default function Deployment({ diagnostics = false }: {diagnostics?: boole
     }
   }
   return <div onInputCapture={clearError} className="panel stack deploy-panel">
-    {inlineError}
+    <div className="stack deploy-controls">
     <div className="panel-head">
       <h2>{diagnostics ? "Service diagnostics" : "Set up Lite3 Service"}</h2>
       <button type="button" className="deploy-profile mono" onClick={() => open("connection")}>
@@ -57,6 +58,17 @@ export default function Deployment({ diagnostics = false }: {diagnostics?: boole
         <button type="button" key={action} className="mono" disabled={!!working} onClick={() => void service(action)}>{action}</button>)}
     </div>
     {!diagnostics && <>
+      <section className="panel-section">
+        <h3 className="section-eyebrow">Lifecycle</h3>
+        <div className="grid2 deploy-lifecycle">{["Install", "Upgrade", "Restart", "Rollback"].map(action =>
+          <button type="button" key={action} disabled={!canRun(action)}
+            onClick={() => setConfirm(action)}>{action}</button>)}</div>
+      </section>
+    </>}
+    {inlineError}
+    {working && <div className="panel-callout focus">Running {working}…</div>}
+    </div>
+    <div className="stack deploy-results">
       {inspected && <div className="panel-card stack deploy-summary">
         <div className="deploy-summary-head">
           <span className={installed ? "badge ok" : "badge warn"}>
@@ -71,22 +83,11 @@ export default function Deployment({ diagnostics = false }: {diagnostics?: boole
         {!!missing.length && <div role="alert" className="panel-callout error">Ask the operator to install these robot requirements, then inspect again. {missing.join(", ")}</div>}
         {legacy && <span className="panel-callout warn">Existing service · {legacy}. Review the backup and replacement before activation.</span>}
       </div>}
-      <section className="panel-section">
-        <h3 className="section-eyebrow">Lifecycle</h3>
-        <div className="grid2 deploy-lifecycle">{["Install", "Upgrade", "Restart", "Rollback"].map(action =>
-          <button type="button" key={action} disabled={!canRun(action)}
-            onClick={() => setConfirm(action)}>{action}</button>)}</div>
-      </section>
-    </>}
-    {working && <div className="panel-callout focus">Running {working}…</div>}
-    {progress.length > 0 && <div className="panel-code-wrap">
-      <div className="panel-code-head"><span className="section-eyebrow">Progress</span></div>
-      <pre className="mono panel-code">{progress.slice(-8).join("\n")}</pre>
-    </div>}
-    {output && <div className="panel-code-wrap">
-      <div className="panel-code-head"><span className="section-eyebrow">Output</span></div>
-      <pre className="mono panel-code">{JSON.stringify(output, null, 2)}</pre>
-    </div>}
+      <div className="panel-code-wrap">
+        <div className="panel-code-head"><span className="section-eyebrow">Progress and output</span></div>
+        <pre className="mono panel-code">{[...progress, output && JSON.stringify(output, null, 2)].filter(Boolean).join("\n") || "No output yet."}</pre>
+      </div>
+    </div>
     {confirm && inspected && <Confirm title={confirm + " Lite3 Service"} accept={confirm}
       close={() => setConfirm("")} submit={() => { if (mayChange) void service(confirm.toLowerCase()); }}>
       <b>{selected.name} · {inspection.result.target || selected.host}</b>

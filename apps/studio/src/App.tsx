@@ -53,9 +53,9 @@ type UtilityEntry = { open: boolean; focusSeq: number; handle: UtilityPopupHandl
 type UtilityWindowState = Record<UtilityWindowKind, UtilityEntry>;
 
 const utilitySpecs: Record<UtilityWindowKind, { title: string; width: number; height: number }> = {
-  connection: { title: "Connection", width: 520, height: 600 },
-  deployment: { title: "Service Setup & Deployment", width: 560, height: 640 },
-  settings: { title: "Settings", width: 460, height: 560 },
+  connection: { title: "Connection", width: 780, height: 540 },
+  deployment: { title: "Service Setup & Deployment", width: 780, height: 540 },
+  settings: { title: "Settings", width: 680, height: 480 },
 };
 
 const initialUtilityWindows: UtilityWindowState = {
@@ -143,6 +143,9 @@ export default function App() {
         setState(old => ({ ...old, busy: method }));
       }
       const result = await call(method, params);
+      if (method === "save_profile") {
+        setState(old => ({ ...old, profiles: result }));
+      }
       if (method === "execute" && params.method !== "dog.velocity" && !result?.confirmation) {
         log(String(params.method) + " · " + (result?.phase ?? "Submitted"));
       }
@@ -153,7 +156,7 @@ export default function App() {
       reportFailure(reason, options, log, setError);
       return undefined;
     } finally {
-      if (["connect", "reconnect", "take_control", "disconnect", "save_profile", "release", "reset"].includes(method)) {
+      if (["connect", "reconnect", "take_control", "disconnect", "release", "reset"].includes(method)) {
         void call<StudioState>("state").then(setState).catch(reason => reportFailure(reason, { global: true }, log, setError));
       }
     }

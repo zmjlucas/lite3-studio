@@ -19,6 +19,7 @@ export function SettingsContent({
 }: SettingsProps & { onClose?(): void }) {
   return (
     <div className="panel stack settings-window">
+      <div className="stack settings-general">
       <fieldset className="settings-section">
         <legend>Appearance</legend>
         <div className="grid2">
@@ -53,7 +54,6 @@ export function SettingsContent({
       </fieldset>
       <hr className="settings-divider" />
       <UpdateSettings/>
-      <ArmDefaults />
       {replay && (
         <>
           <hr className="settings-divider" />
@@ -70,6 +70,8 @@ export function SettingsContent({
           </button>
         </>
       )}
+      </div>
+      <ArmDefaults />
     </div>
   );
 }

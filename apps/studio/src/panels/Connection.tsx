@@ -29,6 +29,7 @@ export default function Connection() {
   const { state, profile, edit, disconnect, run, inlineError, clearError } = usePanelSession();
   const { notify } = useToast();
   const [password, setPassword] = useState("");
+  const [requirementsOpen, setRequirementsOpen] = useState(false);
   const { canEdit } = permissions(state);
   const route = profile.url != null ? "url" : profile.direct ? "http" : profile.jump ? "gateway" : "ssh";
   const update = (delta: Partial<Profile>) => { clearError(); if (canEdit) edit({ ...profile, ...delta }); };
@@ -40,13 +41,16 @@ export default function Connection() {
   }
   const cameras = (requirements.cameras as string[]) ?? [];
   return <div onInputCapture={clearError} className="panel stack connection-panel">
-    <div className="panel-head">
-      <h2>Connection profile</h2>
+    <div className="segmented-actions">
+      {["Connection", "Requirements"].map((tab, index) =>
+        <button type="button" key={tab} aria-pressed={requirementsOpen === !!index}
+          onClick={() => setRequirementsOpen(!!index)}>{tab}</button>)}
     </div>
     <fieldset disabled={!canEdit} className="stack conn-form">
+      {!requirementsOpen ? <>
       <section className="panel-section">
         <h3 className="section-eyebrow">Profile</h3>
-        <div className="panel-card stack">
+        <div className="panel-card grid2">
           <label>Saved profile
             <ProfilePicker disabled={!canEdit} onPick={() => { clearError(); setPassword(""); }}/>
           </label>
@@ -81,10 +85,12 @@ export default function Connection() {
           </div>}
         </div>
       </section>
-      <details className="panel-disclosure">
-        <summary>Motion requirements</summary>
-        <div className="stack disclosure-body">
-          <div className="grid2">{Object.entries({
+    <div className="conn-target">
+      <span className="section-eyebrow">Target</span>
+      <span className="mono">{target(state.profile ?? profile)}</span>
+    </div>
+      </> : <div className="stack conn-requirements">
+          <div className="grid3">{Object.entries({
             max_speed: "Max speed (m/s or rad/s)", max_duration: "Max duration (s)", tolerance_deg: "Dog posture check tolerance (°)",
           }).map(([key, label]) => <label key={key}>{label}
             <input className="mono" type="number" min="0" step="any" value={String(requirements[key] ?? "")} placeholder="Default"
@@ -97,9 +103,9 @@ export default function Connection() {
                 e.target.checked ? [...cameras, camera] : cameras.filter(c => c !== camera))}/>
               <span>{camera.replace("_", " ")}</span></label>)}</div>
           </div>
-          {["stand_up", "lie_down"].map(action => {
+          <div className="grid2">{["stand_up", "lie_down"].map(action => {
             const pose = (requirements[action] as Record<string, number>) ?? {};
-            return <div key={action} className="stack conn-pose">
+            return <div key={action} className="panel-card stack conn-pose">
               <h3 className="section-eyebrow">Before {action.replace("_", " ")} (°)</h3>
               <div className="grid2">{["base", "shoulder", "elbow", "wrist", "hand"].map(joint =>
                 <label key={joint}>{joint}<input className="mono" type="number" step="any" value={pose[joint] ?? ""}
@@ -110,21 +116,17 @@ export default function Connection() {
                     limit(action, next);
                   }}/></label>)}</div>
             </div>;
-          })}
-        </div>
-      </details>
-      <button type="button" className="conn-save-btn" onClick={async () => {
+          })}</div>
+      </div>}
+    </fieldset>
+    <div className="row connection-footer">
+      {inlineError || (!canEdit && <span className="panel-note">Disconnect to edit settings.</span>)}
+      <button type="button" className="conn-save-btn" disabled={!canEdit} onClick={async () => {
         if ((await run("save_profile", { profile })) !== undefined) {
           rememberProfile(profile);
           notify("Profile saved", "ok");
         }
       }}><Save size={14}/>Save profile</button>
-    </fieldset>
-    {inlineError}
-    <div className="conn-target">
-      <span className="section-eyebrow">Target</span>
-      <span className="mono">{target(state.profile ?? profile)}</span>
-    </div>
     {state.connected ?
       <button type="button" className="conn-submit-btn" disabled={!!state.busy && !permissions(state).interrupted} onClick={disconnect}>
         <Unplug size={15}/>Disconnect</button> :
@@ -132,6 +134,6 @@ export default function Connection() {
         void run("connect", viewerRequest(profile, password));
         setPassword("");
       }}><Cable size={15}/>Connect</button>}
-    {!canEdit && <span className="panel-note">Disconnect to edit connection settings.</span>}
+    </div>
   </div>;
 }
