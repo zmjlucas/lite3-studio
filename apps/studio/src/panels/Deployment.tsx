@@ -1,10 +1,11 @@
+import { usePanelSession } from "../usePanelSession";
 import { useState } from "react";
 import { Network, Search } from "lucide-react";
 import { Confirm } from "../TopBar";
-import { permissions, useSession } from "../session";
+import { permissions } from "../session";
 
 export default function Deployment({ diagnostics = false }: {diagnostics?: boolean}) {
-  const { state, profile, open, run, progress } = useSession();
+  const { state, profile, open, run, progress, inlineError, clearError } = usePanelSession();
   const [password, setPassword] = useState("");
   const [output, setOutput] = useState<any>();
   const [inspection, setInspection] = useState<any>();
@@ -39,7 +40,8 @@ export default function Deployment({ diagnostics = false }: {diagnostics?: boole
       setPassword("");
     }
   }
-  return <div className="panel stack deploy-panel">
+  return <div onInputCapture={clearError} className="panel stack deploy-panel">
+    {inlineError}
     <div className="panel-head">
       <h2>{diagnostics ? "Service diagnostics" : "Set up Lite3 Service"}</h2>
       <button type="button" className="deploy-profile mono" onClick={() => open("connection")}>

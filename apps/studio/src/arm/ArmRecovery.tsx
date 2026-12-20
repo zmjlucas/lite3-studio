@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { ArmOutcome } from "../bridge/client";
-import { useSession } from "../session";
+import { type Session, useSession } from "../session";
 import { Confirm } from "../TopBar";
 import { fixed } from "../panels/DogStatus";
 import { joints } from "../panels/ArmStatus";
@@ -52,8 +52,8 @@ export function ArmHistory() {
 type Request = { method: ArmMethod; args: ReturnType<typeof motionOptions> & Record<string, unknown> };
 type Review = { previous: ArmOutcome; request: Request; sent(): void };
 
-export function useArmCommand() {
-  const { state, run } = useSession();
+export function useArmCommand(run: Session["run"]) {
+  const { state } = useSession();
   const { effective } = useArmOptions();
   const [review, setReview] = useState<Review>();
   const blocked = armBlock(state) || optionError(effective);
@@ -85,7 +85,7 @@ export function useArmCommand() {
     </div>
     {blocked && <span className="warn">{blocked}</span>}
     <div className="row"><span>Check the arm before sending.</span>
-      <button type="button" className="estop" onClick={() => { setReview(undefined); void run("estop"); }}>E-STOP</button>
+      <button type="button" className="estop" onClick={() => { setReview(undefined); void run("estop", {}, { global: true }); }}>E-STOP</button>
     </div>
   </Confirm>;
   return { blocked, send, dialog };

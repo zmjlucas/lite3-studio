@@ -1,7 +1,8 @@
+import { usePanelSession } from "../usePanelSession";
 import { useState } from "react";
 import { HelpCircle, Play, Terminal } from "lucide-react";
-import { call } from "../bridge/client";
-import { useSession } from "../session";
+
+
 import { ManualOptions } from "../arm/ArmSettings";
 import { useArmCommand } from "../arm/ArmRecovery";
 import type { ArmMethod } from "../arm/options";
@@ -13,8 +14,8 @@ type ParsedCommand = {
 };
 
 export default function Repl() {
-  const { run } = useSession();
-  const { send, blocked: armBlocked, dialog } = useArmCommand();
+  const { run, inlineError, clearError } = usePanelSession();
+  const { send, blocked: armBlocked, dialog } = useArmCommand(run);
   const [text, setText] = useState("");
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("");
@@ -26,7 +27,7 @@ export default function Repl() {
     setNotice("");
     setRunning(true);
     try {
-      const parsed = await call<ParsedCommand>("preview", { text: trimmed });
+      const parsed: ParsedCommand = await run("preview", { text: trimmed });
       if (!parsed) return;
       const motion = parsed.method === "arm.move_to" || parsed.method === "arm.jog";
       const reason = parsed.blocked || (motion ? armBlocked : "");
@@ -52,7 +53,7 @@ export default function Repl() {
   }
 
   return (
-    <div className="panel stack repl-panel">
+    <div onInputCapture={clearError} className="panel stack repl-panel">
       <form
         className="repl-bar"
         onSubmit={event => {
@@ -86,7 +87,8 @@ export default function Repl() {
           Run
         </button>
       </form>
-      {notice && <span className="panel-callout warn">{notice}</span>}
+    {inlineError}
+      {notice && <span role="alert" className="panel-callout error">{notice}</span>}
       <ManualOptions />
       {history.length > 0 && (
         <section className="panel-section">

@@ -1,3 +1,4 @@
+import { usePanelSession } from "../usePanelSession";
 import {
   useCallback,
   useContext,
@@ -11,7 +12,7 @@ import { Camera as Snapshot, Cctv, Maximize2, ScanLine, Video, VideoOff, ZoomIn,
 import Dropdown from "../Dropdown";
 import { save } from "@tauri-apps/plugin-dialog";
 import { call, frame, subscribe, type Message, type StudioState } from "../bridge/client";
-import { useSession } from "../session";
+
 import { useToast } from "../Toast";
 import { paintDepth, unpack } from "./media";
 import { CameraOptions, PanelZoom } from "../workspace/Workspace";
@@ -30,7 +31,7 @@ const kinds = { wide: "wide_angle", armCamera: "arm", rgb: "depth", depth: "dept
 type Stats = { frames: number; latency?: number; age: number; received: number; limit: number; sourceId?: string };
 
 export default function Camera({ id, state }: { id: CameraId; state: StudioState }) {
-  const { open, run } = useSession();
+  const { open, run, inlineError, clearError } = usePanelSession();
   const { notify } = useToast();
   const options = useContext(CameraOptions);
   const [visible, setVisible] = useState(!options);
@@ -291,7 +292,8 @@ export default function Camera({ id, state }: { id: CameraId; state: StudioState
         }
       }}
     >
-      <div className="camera-bar">
+      {inlineError}
+      <div onInputCapture={clearError} className="camera-bar">
         <Dropdown
           label="Camera source"
           disabled={state.reviewing}

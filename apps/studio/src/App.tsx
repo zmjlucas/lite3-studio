@@ -8,7 +8,7 @@ import { call, subscribe, type Profile, type StudioState } from "./bridge/client
 import { Workspace, type WorkspaceHandle, type WorkspaceSummary } from "./workspace/Workspace";
 import { useViewMenu } from "./workspace/viewMenu";
 import { presets, type PanelId } from "./workspace/presets";
-import { SessionContext, emptyState, permissions, preferredProfile } from "./session";
+import { SessionContext, reportFailure, type RunOptions, emptyState, permissions, preferredProfile } from "./session";
 import { ToastProvider } from "./Toast";
 import CommandPalette from "./CommandPalette";
 import { buildCommands, shouldIgnoreGlobalShortcut } from "./paletteCommands";
@@ -122,10 +122,9 @@ export default function App() {
     const timestamp = new Date().toLocaleTimeString();
     setLogs(old => [...old.slice(-499), timestamp + "  " + message]);
   }, []);
-  const run = useCallback(async (method: string, params: Record<string, unknown> = {}) => {
+  const run = useCallback(async (method: string, params: Record<string, unknown> = {}, options: RunOptions = {}) => {
     try {
       if (method === "connect" || method === "service") {
-        setError("");
         setProgress([]);
         const verified = await verifyRoute(
           params.profile as Profile, params.password as string | undefined, method === "service",
@@ -143,23 +142,23 @@ export default function App() {
       if (method === "execute" && params.method !== "dog.velocity" && !result?.confirmation) {
         log(String(params.method) + " · " + (result?.phase ?? "Submitted"));
       }
+      if (method === "connect" || method === "disconnect" || options.global) setError("");
       return result ?? null;
     } catch (reason) {
       if (method === "connect") setState(old => ({ ...old, busy: null }));
-      log(String(reason));
-      setError(String(reason));
+      reportFailure(reason, options, log, setError);
       return undefined;
     } finally {
       if (["connect", "take_control", "disconnect", "save_profile", "release", "reset"].includes(method)) {
-        void call<StudioState>("state").then(setState).catch(reason => setError(String(reason)));
+        void call<StudioState>("state").then(setState).catch(reason => reportFailure(reason, { global: true }, log, setError));
       }
     }
   }, [log]);
 
   const quit = useCallback(async () => {
     setConfirmQuit(false);
-    if (active.current.controlling && (await run("release")) === undefined) return;
-    if (!exited && (await run("shutdown")) === undefined) return;
+    if (active.current.controlling && (await run("release", {}, { global: true })) === undefined) return;
+    if (!exited && (await run("shutdown", {}, { global: true })) === undefined) return;
     await getCurrentWindow().destroy();
   }, [exited, run]);
 
@@ -199,7 +198,7 @@ export default function App() {
       if (checkingInstall) return checkInstall(initial, setTool);
     }).catch(reason => {
       setState(emptyState);
-      setError(String(reason));
+      reportFailure(reason, { global: true }, log, setError);
     });
     return stop;
   }, [log]);
@@ -290,7 +289,7 @@ export default function App() {
   }), [home, theme, workspaceSummary, openTarget, updateTheme, openSettings, replayTutorial]);
 
   const interrupted = permissions(state).interrupted;
-  const message = interrupted ? "Connection lost. " + state.error : error || state.error;
+  const message = interrupted ? "Connection lost. " + state.error : error;
   const alert = message && <div role="alert" className="alert">
     <TriangleAlert size={15}/><span>{message}</span>
     {error && !interrupted && <button type="button" aria-label="Dismiss" onClick={() => setError("")}><X size={14}/></button>}
@@ -308,7 +307,7 @@ export default function App() {
     <ArmSettingsProvider controlling={state.controlling}>
     <main className="studio-app">
       {home ? <Home {...settings} tool={tool} back={() => setTool(tool === "python" ? "sequence" : undefined)}
-        alert={alert} exited={exited} onError={setError} onOpenPalette={() => setPaletteOpen(true)}>
+        alert={alert} exited={exited} onOpenPalette={() => setPaletteOpen(true)}>
         {(tool === "sequence" || tool === "python") &&
           <div className="home-editor" hidden={tool === "python"}>{renderPanel("sequence")}</div>}
         {tool && tool !== "sequence" && renderPanel(tool)}

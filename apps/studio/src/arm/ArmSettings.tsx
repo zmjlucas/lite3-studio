@@ -70,7 +70,7 @@ export function ArmDefaults() {
       </span>
     </legend>
     <Fields values={draft} update={setDraft}/>
-    {error && <span className="error">{error}</span>}
+    {error && <span role="alert" className="field-error">{error}</span>}
     <div className="row">
       <button type="button" onClick={() => setDraft(initialOptions)}>Reset</button>
       <button type="button" className="primary" disabled={!edited || !!error} onClick={() => save(draft as ArmOptions)}>

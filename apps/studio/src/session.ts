@@ -27,12 +27,21 @@ export const emptyState: StudioState = {
   busy: null, cameraCompatible: false, controlCompatible: false, target: {},
 };
 
+export type RunOptions = { global?: boolean; onError?: (message: string) => void };
+
+export function reportFailure(reason: unknown, options: RunOptions, log: (s: string) => void, banner: (s: string) => void) {
+  const message = String(reason);
+  log(message);
+  if (options.onError) options.onError(message);
+  else if (options.global) banner(message);
+}
+
 export type Session = {
   state: StudioState;
   profile: Profile;
   edit(profile: Profile): void;
   open(panel: PanelId): void;
-  run(method: string, args?: Record<string, unknown>): Promise<any>;
+  run(method: string, args?: Record<string, unknown>, options?: RunOptions): Promise<any>;
   logs: string[];
   progress: string[];
 };

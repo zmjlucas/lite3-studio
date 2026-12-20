@@ -1,11 +1,12 @@
+import { usePanelSession } from "../usePanelSession";
 import { useEffect, useRef, useState } from "react";
 import { HelpCircle, Keyboard } from "lucide-react";
 import { DriveInput } from "../input/drive";
 import { bindings } from "../input/bindings";
-import { permissions, useSession } from "../session";
+import { permissions } from "../session";
 
 export default function DogControl() {
-  const { state, run } = useSession();
+  const { state, run, inlineError, clearError } = usePanelSession();
   const [speed, setSpeed] = useState(0.1);
   const [turn, setTurn] = useState(0.2);
   const [duration, setDuration] = useState(1);
@@ -50,7 +51,8 @@ export default function DogControl() {
   }
 
   const dog = state.status?.dog;
-  return <div className="panel stack dog-control-panel">
+  return <div onInputCapture={clearError} className="panel stack dog-control-panel">
+    {inlineError}
     <div className="panel-head">
       <h2>Dog control</h2>
       <span className="badge">{dog?.feedback?.posture ?? "Unknown"}</span>

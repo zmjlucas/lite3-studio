@@ -1,6 +1,7 @@
+import { usePanelSession } from "../usePanelSession";
 import { useEffect, useState } from "react";
 import { Bookmark, HelpCircle, Minus, Plus, RefreshCw } from "lucide-react";
-import { permissions, useSession } from "../session";
+import { permissions } from "../session";
 import { useToast } from "../Toast";
 import { joints } from "./ArmStatus";
 import { Age, fixed } from "./DogStatus";
@@ -12,12 +13,12 @@ import "./arm-control.css";
 const limits = { base: 180, shoulder: 90, elbow: 90, wrist: 90, hand: 45 };
 
 export default function ArmControl() {
-  const { state, run } = useSession();
+  const { state, run, inlineError, clearError } = usePanelSession();
   const { notify } = useToast();
   const [preview, setPreview] = useState<Record<string, number>>({});
   const [cleared, setCleared] = useState<string>();
   const { effective: { step } } = useArmOptions();
-  const { blocked, send, dialog } = useArmCommand();
+  const { blocked, send, dialog } = useArmCommand(run);
   const [live, setLive] = useState(false);
   const [pose, setPose] = useState("");
   const { canSample } = permissions(state);
@@ -42,7 +43,7 @@ export default function ArmControl() {
     }
   }
 
-  return <fieldset className="panel stack arm-control" aria-label="Arm controls" onBlur={event => {
+  return <fieldset onInputCapture={clearError} className="panel stack arm-control" aria-label="Arm controls" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setLive(false);
   }}>
     <div className="row arm-heading">
@@ -69,7 +70,8 @@ export default function ArmControl() {
           <HelpCircle size={13} aria-hidden="true"/>
         </span>
       </div>
-      <ArmHistory/>
+      {inlineError}
+    <ArmHistory/>
     </div>
     <ManualOptions/>
     <div className="joint-list">

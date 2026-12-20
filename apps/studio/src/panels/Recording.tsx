@@ -1,8 +1,9 @@
+import { usePanelSession } from "../usePanelSession";
 import {save} from "@tauri-apps/plugin-dialog"
 import {useCallback,useEffect,useRef,useState} from "react"
 import {Bookmark,Circle,FileArchive,FileText,HelpCircle,Pause,Play,Square,Video} from "lucide-react"
 import Dropdown from "../Dropdown"
-import {useSession} from "../session"
+
 import {useToast} from "../Toast"
 import Range from "./Range"
 
@@ -13,7 +14,7 @@ const mb=(bytes:number)=>((bytes||0)/1e6).toFixed(1)+" MB"
 const playbackRates=[.25,.5,1,2] as const
 
 export default function Recording({timeline}:{timeline:boolean}) {
-  const {state,run,open:show}=useSession()
+  const { state,run,open:show, inlineError, clearError } = usePanelSession()
   const {notify}=useToast()
   const [mode,setMode]=useState("teaching")
   const [sources,setSources]=useState(["wide_angle","arm","depth"])
@@ -77,7 +78,8 @@ export default function Recording({timeline}:{timeline:boolean}) {
   const steps:StepItem[] = review.steps??[]
   const warnings:string[] = review.warnings??[]
   const estimate = mb((state.recording&&info.rate)||fps*60*(sources.length*60000+(sources.includes("depth")?614400:0)))
-  return <div className="panel stack recording-panel">
+  return <div onInputCapture={clearError} className="panel stack recording-panel">
+    {inlineError}
     {!state.reviewing&&timeline&&<div className="panel-card stack rec-empty">
       <span className="muted">No recording open. Disconnect and open a recording from Home.</span>
       <button type="button" onClick={()=>show("recording")}>Recording</button>

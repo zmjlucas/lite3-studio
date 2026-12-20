@@ -1,18 +1,20 @@
+import { usePanelSession } from "../usePanelSession";
 import { RefreshCw } from "lucide-react";
-import { permissions, useSession } from "../session";
+import { permissions } from "../session";
 import { Age, fixed } from "./DogStatus";
 
 export const joints = ["base", "shoulder", "elbow", "wrist", "hand"] as const;
 
 export default function ArmStatus() {
-  const { state, run } = useSession();
+  const { state, run, inlineError, clearError } = usePanelSession();
   const arm = state.status?.arm;
   const cached = arm?.cached_feedback;
   const operation = arm?.hardware_operation;
   const armState = cached ? cached.moving ? "moving" : "stationary" : "none";
   const armLabel = cached ? cached.moving ? "Moving" : "Stationary" : "No feedback";
 
-  return <div className="panel stack status-panel">
+  return <div onInputCapture={clearError} className="panel stack status-panel">
+    {inlineError}
     <div className="status-head">
       <span className="status-arm-state" data-state={armState}>{armLabel}</span>
       <Age sample={cached}/>

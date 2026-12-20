@@ -207,3 +207,19 @@
     }
   }
 }
+
+@layer controls {
+  .field-error { color: var(--danger); font-size: 11px; line-height: 1.3; }
+  [aria-invalid="true"], input:user-invalid { border-color: var(--danger); }
+}
+@layer panels {
+  .panel-callout.error.inline-error {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    max-height: 54px;
+    overflow: auto;
+    flex: none;
+  }
+}

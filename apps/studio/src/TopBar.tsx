@@ -27,7 +27,8 @@ export function Confirm({ children, title, accept, close, submit, disabled }: {
 }
 
 export default function TopBar({ workspace }: { workspace?: WorkspaceSummary }) {
-  const { state, profile, open, run } = useSession();
+  const { state, profile, open, run: dispatch } = useSession();
+  const run = (method: string, args?: Record<string, unknown>) => dispatch(method, args, { global: true });
   const [dialog, setDialog] = useState<"acquire" | "reset" | null>(null);
   const [pending, setPending] = useState(false);
   const [strict, setStrict] = useState(true);

@@ -1,3 +1,4 @@
+import { usePanelSession } from "../usePanelSession";
 import { useState } from "react";
 import { Cable, Globe, Network, RotateCcw, Save, Terminal, Unplug } from "lucide-react";
 import Dropdown from "../Dropdown";
@@ -25,12 +26,12 @@ export function ProfilePicker({ onPick, disabled }: { onPick?(): void; disabled?
 }
 
 export default function Connection() {
-  const { state, profile, edit, run } = useSession();
+  const { state, profile, edit, run, inlineError, clearError } = usePanelSession();
   const { notify } = useToast();
   const [password, setPassword] = useState("");
   const { canEdit } = permissions(state);
   const route = profile.url != null ? "url" : profile.direct ? "http" : profile.jump ? "gateway" : "ssh";
-  const update = (delta: Partial<Profile>) => { if (canEdit) edit({ ...profile, ...delta }); };
+  const update = (delta: Partial<Profile>) => { clearError(); if (canEdit) edit({ ...profile, ...delta }); };
   const requirements = profile.constraints ?? {};
   function limit(key: string, value: unknown) {
     const next = { ...requirements, [key]: value };
@@ -38,7 +39,7 @@ export default function Connection() {
     update({ constraints: next });
   }
   const cameras = (requirements.cameras as string[]) ?? [];
-  return <div className="panel stack connection-panel">
+  return <div onInputCapture={clearError} className="panel stack connection-panel">
     <div className="panel-head">
       <h2>Connection profile</h2>
     </div>
@@ -47,7 +48,7 @@ export default function Connection() {
         <h3 className="section-eyebrow">Profile</h3>
         <div className="panel-card stack">
           <label>Saved profile
-            <ProfilePicker disabled={!canEdit} onPick={() => setPassword("")}/>
+            <ProfilePicker disabled={!canEdit} onPick={() => { clearError(); setPassword(""); }}/>
           </label>
           <label>Name<input value={profile.name} onChange={e => update({ name: e.target.value })}/></label>
         </div>
@@ -121,6 +122,7 @@ export default function Connection() {
         }
       }}><Save size={14}/>Save profile</button>
     </fieldset>
+    {inlineError}
     <div className="conn-target">
       <span className="section-eyebrow">Target</span>
       <span className="mono">{target(state.profile ?? profile)}</span>

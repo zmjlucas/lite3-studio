@@ -1,9 +1,10 @@
+import { usePanelSession } from "../usePanelSession";
 import { useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { permissions, useSession } from "../session";
+import { permissions } from "../session";
 
 export default function SpeakerControl() {
-  const { state, run } = useSession();
+  const { state, run, inlineError, clearError } = usePanelSession();
   const [result, setResult] = useState("");
   const { blocked } = permissions(state);
   async function submit(enabled?: boolean) {
@@ -12,7 +13,8 @@ export default function SpeakerControl() {
     if (data !== undefined) setResult(data?.enabled == null ? "Request sent" : data.enabled ? "Enabled" : "Disabled");
   }
   const badgeClass = result === "Enabled" ? "badge ok" : result === "Disabled" ? "badge" : "badge focus";
-  return <div className="panel stack speaker-panel">
+  return <div onInputCapture={clearError} className="panel stack speaker-panel">
+    {inlineError}
     <div className="panel-head">
       <h2>Speaker</h2>
       {result && <span className={badgeClass}>{result}</span>}

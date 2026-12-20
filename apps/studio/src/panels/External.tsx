@@ -1,9 +1,10 @@
+import { usePanelSession } from "../usePanelSession";
 import { save } from "@tauri-apps/plugin-dialog"
 import { useState, useEffect } from "react"
 import { Code2, Copy, Download, FileJson } from "lucide-react"
 import type { PanelId } from "../workspace/presets"
-import { call, type StudioState } from "../bridge/client"
-import { useSession } from "../session"
+import { type StudioState } from "../bridge/client"
+
 import { useToast } from "../Toast"
 import Dropdown from "../Dropdown"
 import Camera from "./Camera"
@@ -11,7 +12,7 @@ import SequenceEditor from "./SequenceEditor"
 import Recording from "./Recording"
 
 function PythonPreview() {
-  const {state, profile, run} = useSession()
+  const { state, profile, run, inlineError, clearError } = usePanelSession()
   const {notify} = useToast()
   const [mode, setMode] = useState("readable")
   const [code, setCode] = useState("")
@@ -23,11 +24,11 @@ function PythonPreview() {
   useEffect(() => {
     let live = true
     setCode("")
-    call<string>("files", {op:"preview", mode, target}).then(result => {
-      if (live) { setCode(result); setError("") }
+    run("files", {op:"preview", mode, target}, {onError: message => { if (live) setError(message) }}).then(result => {
+      if (live && result !== undefined) { setCode(result); setError("") }
     }).catch(e => { if (live) setError(String(e)) })
     return () => { live = false }
-  }, [doc, mode, target])
+  }, [doc, mode, target, run])
   async function write() {
     const path = await save({defaultPath:"sequence.py", filters:[{name:"Python",extensions:["py"]}]})
     if (path && (await run("files", {op:"export",path, mode, target})) !== undefined) {
@@ -43,7 +44,7 @@ function PythonPreview() {
       setError("Could not copy to clipboard.")
     }
   }
-  return <div className="panel stack python-panel">
+  return <div onInputCapture={clearError} className="panel stack python-panel">
     <div className="python-toolbar">
       <Dropdown label="Export style" value={mode} onChange={setMode} options={[
         {value:"readable",label:"Readable Python",icon:Code2},
@@ -62,7 +63,8 @@ function PythonPreview() {
       <span className="badge mono" title="Session default arm tolerance (per-step tolerances take priority)">±{state.exportSettings.tolerance.value}°</span>
       <span className="badge mono">{state.exportSettings.completion_frequency} Hz</span>
     </div>}
-    {error && <span className="panel-callout error">{error}</span>}
+    {inlineError}
+    {error && <span role="alert" className="panel-callout error">{error}</span>}
     <div className="panel-code-wrap">
       <div className="panel-code-head">
         <span className="section-eyebrow"><Code2 size={12}/> Generated Python</span>

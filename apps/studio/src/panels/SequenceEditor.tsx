@@ -1,7 +1,8 @@
+import { usePanelSession } from "../usePanelSession";
 import {useState} from "react"
 import {open, save} from "@tauri-apps/plugin-dialog"
 import {ArrowDown, ArrowUp, ChevronRight, FilePlus, FolderOpen, Pause, Play, Plus, RotateCcw, Save, StepForward, Trash2} from "lucide-react"
-import {useSession, permissions} from "../session"
+import { permissions } from "../session";
 import {useArmOptions} from "../arm/ArmSettings"
 import {useToast} from "../Toast"
 import {Confirm} from "../TopBar"
@@ -76,7 +77,7 @@ function Properties({step,apply}:{step:Step, apply:(step:Step)=>void}) {
 }
 
 export default function SequenceEditor() {
-  const {state,run,open:show} = useSession()
+  const { state,run,open:show, inlineError, clearError } = usePanelSession()
   const {defaults:armDefaults}=useArmOptions()
   const {notify}=useToast()
   const doc:Doc=state.sequence??{version:1,steps:[],poses:{},constraints:{}}
@@ -117,7 +118,8 @@ export default function SequenceEditor() {
     else if(await file(op,{path})) select(0)
   }
   const fileName = state.path?.split(/[\\/]/).pop()??"Untitled"
-  return <div className="panel sequence-editor stack">
+  return <div onInputCapture={clearError} className="panel sequence-editor stack">
+    {inlineError}
     <div className="seq-toolbar">
       <button type="button" title="New" onClick={()=>load("new")}><FilePlus size={14}/>New</button>
       <button type="button" onClick={()=>load("open")}><FolderOpen size={14}/>Open</button>

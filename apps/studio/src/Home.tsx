@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { open as openFile } from "@tauri-apps/plugin-dialog";
 import {
   ArrowLeft,
@@ -25,7 +25,6 @@ type Props = SettingsProps & {
   children: ReactNode;
   alert: ReactNode;
   exited: boolean;
-  onError(message: string): void;
   onOpenPalette(): void;
 };
 
@@ -40,11 +39,12 @@ export default function Home({
   children,
   alert,
   exited,
-  onError,
   onOpenPalette,
   ...settings
 }: Props) {
   const { state, profile, open, run } = useSession();
+  const [error, onError] = useState("");
+  const [recordError, setRecordError] = useState("");
   const progress = state.busy === "connect" ? "Connecting…" : state.busy === "startup" ? "Loading profiles…" : "";
   const disabled = exited || !permissions(state).canEdit;
   const route =
@@ -63,11 +63,11 @@ export default function Home({
     try {
       const path = await openFile({ filters: [{ name: "Recording", extensions: ["mcap", "zip", "jsonl"] }] });
       if (path) {
-        onError("");
-        await run("recording", { op: "open", path });
+        setRecordError("");
+        await run("recording", { op: "open", path }, { onError: setRecordError });
       }
     } catch (reason) {
-      onError(String(reason));
+      setRecordError(String(reason));
     }
   }
 
@@ -156,7 +156,7 @@ export default function Home({
                 className="primary connect-submit"
                 disabled={disabled}
                 aria-live="polite"
-                onClick={() => void run("connect", viewerRequest(profile))}
+                onClick={() => { onError(""); void run("connect", viewerRequest(profile), { onError }); }}
               >
                 {progress ? (
                   <>
@@ -170,6 +170,7 @@ export default function Home({
                   </>
                 )}
               </button>
+              {error && <div role="alert" className="panel-callout error">{error}</div>}
               {alert}
               <button
                 type="button"
@@ -195,6 +196,7 @@ export default function Home({
                   <ChevronRight size={14} className="tool-row-arrow" aria-hidden="true" />
                 </button>
 
+                {recordError && <div role="alert" className="panel-callout error">{recordError}</div>}
                 <button type="button" className="tool-row" disabled={disabled} onClick={() => open("sequence")}>
                   <span className="tool-row-icon" aria-hidden="true">
                     <SequenceIcon size={16} strokeWidth={1.7} />
