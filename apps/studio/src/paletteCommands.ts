@@ -29,6 +29,8 @@ export type PaletteContext = {
   resetPreset?(): void;
   toggleTheme(): void;
   openSettings(): void;
+  disconnect?(): void;
+  reconnect?(): void;
   replayTutorial?(): void;
 };
 
@@ -79,6 +81,8 @@ export function buildCommands(ctx: PaletteContext): PaletteCommand[] {
   const mod = shortcutPrefix();
 
   if (!ctx.home) {
+    if (ctx.disconnect) commands.push({ id: "disconnect", group: "App", label: "Disconnect", run: ctx.disconnect });
+    if (ctx.reconnect) commands.push({ id: "reconnect", group: "App", label: "Reconnect", run: ctx.reconnect });
     if (ctx.selectPreset) {
       const selectPreset = ctx.selectPreset;
       presets.forEach((name, index) => {

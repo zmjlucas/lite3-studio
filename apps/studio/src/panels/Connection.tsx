@@ -26,7 +26,7 @@ export function ProfilePicker({ onPick, disabled }: { onPick?(): void; disabled?
 }
 
 export default function Connection() {
-  const { state, profile, edit, run, inlineError, clearError } = usePanelSession();
+  const { state, profile, edit, disconnect, run, inlineError, clearError } = usePanelSession();
   const { notify } = useToast();
   const [password, setPassword] = useState("");
   const { canEdit } = permissions(state);
@@ -128,7 +128,7 @@ export default function Connection() {
       <span className="mono">{target(state.profile ?? profile)}</span>
     </div>
     {state.connected ?
-      <button type="button" className="conn-submit-btn" disabled={state.controlling || !!state.busy || !!state.recording} onClick={() => void run("disconnect")}>
+      <button type="button" className="conn-submit-btn" disabled={!!state.busy && !permissions(state).interrupted} onClick={disconnect}>
         <Unplug size={15}/>Disconnect</button> :
       <button type="button" className="primary conn-submit-btn" disabled={!canEdit} onClick={() => {
         void run("connect", viewerRequest(profile, password));

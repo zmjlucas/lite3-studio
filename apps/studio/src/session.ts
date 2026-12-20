@@ -39,6 +39,7 @@ export function reportFailure(reason: unknown, options: RunOptions, log: (s: str
 export type Session = {
   state: StudioState;
   profile: Profile;
+  disconnect(): void;
   edit(profile: Profile): void;
   open(panel: PanelId): void;
   run(method: string, args?: Record<string, unknown>, options?: RunOptions): Promise<any>;
@@ -63,6 +64,7 @@ export function permissions(state: StudioState) {
     recovering ? "Stop in progress" : !state.controlling ? "Take control to send commands" :
     state.busy ? "In progress · " + state.busy : "";
   return {
+    confirmDisconnect: live && !interrupted && Boolean(state.controlling || state.recording),
     live, available, interrupted, latched, recovering, idle, blocked,
     confirmQuit: Boolean(state.modified || state.recording || state.controlling),
     canEdit: !state.connected && !state.controlling && !state.busy && !state.reviewing,

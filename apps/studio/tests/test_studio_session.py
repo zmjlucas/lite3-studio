@@ -7,7 +7,7 @@ import json
 import math
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, AsyncMock
 from apps.studio.worker.session import Session
 from lite3.sdk import Deg, Robot, Sequence
 from lite3.server.arm.worker import FeedbackUnavailable
@@ -30,6 +30,47 @@ class StudioTests(unittest.IsolatedAsyncioTestCase):
         self.studio = Session(lambda **message: None)
         self.addAsyncCleanup(self.studio.shutdown)
         self.studio.robot = await self.enterAsyncContext(Robot(self.url, poll_interval=0.005))
+
+    async def test_reconnect_preserves_profile_on_failure_and_reuses_password(self):
+        studio = self.studio
+        await studio.disconnect()
+        await studio.handle('connect', dict(profile={'url': self.url}, password='test-only'))
+        old = studio.robot
+        studio.status, studio.error = None, 'offline'
+        with (
+            patch.object(old, 'aclose', wraps=old.aclose) as close,
+            patch.object(Robot, 'connect', side_effect=RuntimeError('unreachable')),
+        ):
+            with self.assertRaisesRegex(RuntimeError, 'unreachable'):
+                await studio.handle('reconnect', {})
+            close.assert_awaited_once()
+        self.assertTrue(studio.state()['connected'])
+        self.assertIsNone(studio.status)
+        self.assertNotIn('test-only', str(studio.state()))
+        with patch.object(Robot, 'connect', wraps=Robot.connect) as connect:
+            await studio.handle('reconnect', {})
+            self.assertEqual(connect.call_args.kwargs['password'], 'test-only')
+        self.assertIsNotNone(studio.status)
+        self.assertIsNone(studio.error)
+        await studio.handle('disconnect', {})
+        self.assertIsNone(studio._session_password)
+
+    async def test_force_disconnect_finishes_capture_while_release_is_blocked(self):
+        studio = self.studio
+        studio._session_password = 'test-only'
+        studio.error = 'offline'
+        studio.control = AsyncMock()
+        blocked = asyncio.Event()
+        studio.control.stop_and_release.side_effect = blocked.wait
+        studio.recorder = recorder = AsyncMock()
+        try:
+            await asyncio.wait_for(studio.handle('disconnect', {'force': True}), timeout=1)
+        finally:
+            blocked.set()
+        recorder.__aexit__.assert_awaited_once()
+        self.assertFalse(studio.state()['connected'])
+        self.assertIsNone(studio._session_password)
+        self.assertIsNone(studio.control)
 
     async def test_viewer_can_request_control_when_camera_protocol_differs(self):
         studio = self.studio

@@ -80,6 +80,9 @@ export default function App() {
   const [progress, setProgress] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [challenge, setChallenge] = useState<Challenge>();
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState("");
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [exited, setExited] = useState(false);
   const [workspaceSummary, setWorkspaceSummary] = useState<WorkspaceSummary>();
@@ -124,15 +127,15 @@ export default function App() {
   }, []);
   const run = useCallback(async (method: string, params: Record<string, unknown> = {}, options: RunOptions = {}) => {
     try {
-      if (method === "connect" || method === "service") {
+      if (method === "connect" || method === "service" || method === "reconnect") {
         setProgress([]);
         const verified = await verifyRoute(
-          params.profile as Profile, params.password as string | undefined, method === "service",
+          method === "reconnect" ? active.current.profile! : params.profile as Profile, params.password as string | undefined, method === "service",
           key => new Promise(resolve => setChallenge({
             key, answer(accepted) { setChallenge(undefined); resolve(accepted); },
-          })),
+          })), method === "reconnect",
         );
-        if (!verified) return undefined;
+        if (!verified || (method === "reconnect" && !active.current.connected)) return undefined;
       }
       if (method === "connect") setTool(undefined);
       if (method === "take_control" || method === "connect") {
@@ -142,14 +145,14 @@ export default function App() {
       if (method === "execute" && params.method !== "dog.velocity" && !result?.confirmation) {
         log(String(params.method) + " · " + (result?.phase ?? "Submitted"));
       }
-      if (method === "connect" || method === "disconnect" || options.global) setError("");
+      if (method === "connect" || method === "disconnect" || method === "reconnect" || options.global) setError("");
       return result ?? null;
     } catch (reason) {
       if (method === "connect") setState(old => ({ ...old, busy: null }));
       reportFailure(reason, options, log, setError);
       return undefined;
     } finally {
-      if (["connect", "take_control", "disconnect", "save_profile", "release", "reset"].includes(method)) {
+      if (["connect", "reconnect", "take_control", "disconnect", "save_profile", "release", "reset"].includes(method)) {
         void call<StudioState>("state").then(setState).catch(reason => reportFailure(reason, { global: true }, log, setError));
       }
     }
@@ -266,9 +269,29 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [home, workspaceSummary]);
 
+  const { interrupted, live } = permissions(state);
+  const reconnecting = retrying || state.busy === "reconnect";
+  const disconnect = useCallback(() => {
+    const current = permissions(active.current);
+    if (current.confirmDisconnect) setConfirmDisconnect(true);
+    else void run("disconnect", { force: current.interrupted }, { global: true });
+  }, [run]);
+  const reconnect = useCallback(async () => {
+    setRetrying(true);
+    setRetryError("");
+    try {
+      await run("reconnect", {}, { onError: setRetryError });
+    } finally {
+      setRetrying(false);
+    }
+  }, [run]);
+  useEffect(() => { if (!interrupted) setRetryError(""); }, [interrupted]);
+
   const paletteCommands = useMemo(() => buildCommands({
     home,
     theme,
+    disconnect: live && (!state.busy || interrupted) ? disconnect : undefined,
+    reconnect: interrupted && !reconnecting ? reconnect : undefined,
     preset: workspaceSummary?.preset,
     openPanels: workspaceSummary?.openPanels,
     savedLayouts: workspaceSummary?.savedNames,
@@ -286,12 +309,16 @@ export default function App() {
     toggleTheme: () => updateTheme(theme === "light" ? "dark" : "light"),
     openSettings,
     replayTutorial,
-  }), [home, theme, workspaceSummary, openTarget, updateTheme, openSettings, replayTutorial]);
+  }), [live, state.busy, interrupted, reconnecting, disconnect, reconnect, home, theme, workspaceSummary, openTarget, updateTheme, openSettings, replayTutorial]);
 
-  const interrupted = permissions(state).interrupted;
-  const message = interrupted ? "Connection lost. " + state.error : error;
+  const message = live && reconnecting ? "Reconnecting…" :
+    interrupted ? "Connection lost. " + (retryError || state.error) : error;
   const alert = message && <div role="alert" className="alert">
     <TriangleAlert size={15}/><span>{message}</span>
+    {live && (interrupted || reconnecting) && <div className="alert-actions">
+      <button type="button" className="primary" disabled={reconnecting} onClick={reconnect}>Reconnect</button>
+      <button type="button" onClick={disconnect}>Disconnect</button>
+    </div>}
     {error && !interrupted && <button type="button" aria-label="Dismiss" onClick={() => setError("")}><X size={14}/></button>}
   </div>;
   function renderPanel(id: PanelId) {
@@ -300,7 +327,7 @@ export default function App() {
   }
 
   return <ToastProvider><SessionContext.Provider value={{
-    state, profile, logs, progress, run,
+    state, profile, logs, progress, run, disconnect,
     edit: value => { if (permissions(state).canEdit) setSelected(value); },
     open: openTarget,
   }}>
@@ -366,6 +393,11 @@ export default function App() {
     )}
     </ArmSettingsProvider>
     {challenge && <HostKey key={challenge.key.host} request={challenge}/>}
+    {confirmDisconnect && <Confirm title="Disconnect from robot" accept="Disconnect"
+      close={() => setConfirmDisconnect(false)} submit={() => void run("disconnect", { force: interrupted }, { global: true })}>
+      {state.controlling && <p>Studio will stop and release control.</p>}
+      {state.recording && <p>Studio will save the active recording.</p>}
+    </Confirm>}
     {confirmQuit && <Confirm title="Quit Lite3 Studio" accept={state.modified ? "Discard and quit" : "Quit"}
       close={() => setConfirmQuit(false)} submit={() => void quit()}>
       {state.modified && <p>Unsaved sequence changes will be lost.</p>}

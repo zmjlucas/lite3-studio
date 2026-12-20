@@ -30,7 +30,8 @@ class Frames:
         self.workers.clear()
         for task in workers:
             task.cancel()
-        await asyncio.gather(*workers, return_exceptions=True)
+        if workers:
+            await asyncio.wait(workers, timeout=0.25)
         for key in list(self.latest):
             self.publish(key, None, error='Source changed')
         self.robot = robot

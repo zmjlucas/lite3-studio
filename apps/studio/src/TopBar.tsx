@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
-import { CircleStop, Network, ShieldCheck, UserRound } from "lucide-react";
+import { CircleStop, Unplug, Network, ShieldCheck, UserRound } from "lucide-react";
 import { permissions, sessionLabel, target, useSession } from "./session";
 import { useArmOptions } from "./arm/ArmSettings";
 import { PresetControls } from "./workspace/LayoutBar";
@@ -27,7 +27,7 @@ export function Confirm({ children, title, accept, close, submit, disabled }: {
 }
 
 export default function TopBar({ workspace }: { workspace?: WorkspaceSummary }) {
-  const { state, profile, open, run: dispatch } = useSession();
+  const { state, profile, open, disconnect, run: dispatch } = useSession();
   const run = (method: string, args?: Record<string, unknown>) => dispatch(method, args, { global: true });
   const [dialog, setDialog] = useState<"acquire" | "reset" | null>(null);
   const [pending, setPending] = useState(false);
@@ -70,6 +70,8 @@ export default function TopBar({ workspace }: { workspace?: WorkspaceSummary }) 
       <button type="button" className="profile" onClick={() => open("connection")} title={`Connection settings (${target(active)})`}>
         <Network size={14}/><strong>{active.name}</strong><span className="mono">{target(active)}</span>
       </button>
+      <button type="button" title="Disconnect" aria-label="Disconnect" onClick={disconnect}
+        disabled={!interrupted && !!state.busy}><Unplug size={14}/></button>
     </div>
     <PresetControls summary={workspace}/>
     <div className="topbar-right">

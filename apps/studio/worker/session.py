@@ -27,6 +27,8 @@ class Session(Commands, Files):
         self.frames = Frames(emit)
         self.robot = self.control = self.profile = self.status = None
         self.busy = self.error = self.recorder = self.review = None
+        self._session_password = self._operation = None
+        self._closing = set()
         self.sources = []
         self.profiles = list_profiles()
         self.progress = None
@@ -46,7 +48,7 @@ class Session(Commands, Files):
         return dict(
             profile=self.profile,
             profiles=self.profiles,
-            connected=bool(self.robot),
+            connected=bool(self.robot or self.profile),
             controlling=bool(self.control and self.control.active),
             status=self.status,
             sources=self.sources,
@@ -81,7 +83,7 @@ class Session(Commands, Files):
             robot = self.robot
             if self.recorder:
                 self.record_info.update(size=await self.recorder.size_bytes())
-            if robot is None:
+            if robot is None or self.busy in ('reconnect', 'disconnect'):
                 continue
             if robot.compatibility and robot.compatibility.control:
                 try:
@@ -115,18 +117,60 @@ class Session(Commands, Files):
             finally:
                 self.runner = None
 
-    async def disconnect(self):
+    async def disconnect(self, force=False, *, retry=False):
+        if not retry:
+            self.profile = self.error = self._session_password = None
+        robot, self.robot = self.robot, None
+        self.status = None
+        self.target = {}
+        self.arm_history = []
+        self.sources = []
+        await self.frames.set_robot(None)
         try:
-            await self.release()
+            if self.recorder:
+                from .recordings import recordings
+
+                await recordings(self, 'stop')
+        except Exception as error:
+            self.log(f'Recording finalization failed: {error}')
+            if not force:
+                raise
         finally:
-            robot, self.robot = self.robot, None
-            await self.frames.set_robot(None)
-            self.target = {}
-            self.arm_history = []
-            self.profile = self.status = self.error = None
-            self.sources = []
-            if robot:
-                await robot.aclose()
+            if force:
+                control, self.control = self.control, None
+                self.pending_arm = False
+                self.runner = None
+                task = asyncio.create_task(self._close_interrupted(control, robot))
+                self._closing.add(task)
+                task.add_done_callback(self._closing.discard)
+                await asyncio.wait([task], timeout=0.25)
+            else:
+                try:
+                    await self.release()
+                finally:
+                    if robot:
+                        await robot.aclose()
+
+    async def _close_interrupted(self, control, robot):
+        # SDK shutdown drains outstanding I/O. Let it finish outside the UI request.
+        for close in (control and control.stop_and_release, robot and robot.aclose):
+            if close:
+                try:
+                    await close()
+                except Exception as error:
+                    self.log(error)
+
+    async def reconnect(self):
+        if not self.profile or self.review:
+            raise RuntimeError('No live profile to reconnect')
+        selected = self.profile
+        try:
+            await asyncio.shield(self.disconnect(force=True, retry=True))
+            return await self.connect(asdict(selected), self._session_password)
+        except Exception as error:
+            self.profile = selected
+            self.error = str(error)
+            raise
 
     async def connect(self, profile, password=None):
         if self.robot or self.review:
@@ -145,6 +189,7 @@ class Session(Commands, Files):
                 except Exception as error:
                     self.log(error)
             self.profile, self.robot = selected, robot
+            self.error = None
             self.export_settings = ExecutionSettings(constraints=robot.constraints)
             if not self.sequence.steps and not self.path and not self.sequence.poses:
                 self.sequence = robot.sequence()
@@ -156,6 +201,7 @@ class Session(Commands, Files):
             self.status = self.robot = self.profile = None
             self.arm_history = []
             raise
+        self._session_password = password or None
         self.log('Viewing ' + selected.name)
         return self.state()
 
@@ -186,16 +232,28 @@ class Session(Commands, Files):
             return await self.command(params['text'], False)
         if method == 'execute' and params['method'] == 'dog.end_drive':
             return await self.execute(**params)
+        if method == 'disconnect' and params.get('force'):
+            if self._operation and self.busy != 'disconnect':
+                self._operation.cancel()
+            return await self.disconnect(force=True)
         if self.guard.locked():
             raise RuntimeError('Wait for the current operation')
         await self.guard.acquire()
+        self._operation = asyncio.current_task()
         quiet = method == 'execute' and params['method'] == 'dog.velocity'
         try:
             if not quiet:
                 self.busy = method
                 self.update()
             return await self.dispatch(method, params)
+        except asyncio.CancelledError:
+            if not self.profile and method != 'connect':
+                if method in ('reconnect', 'ssh_setup'):
+                    return None
+                raise RuntimeError('Disconnected') from None
+            raise
         finally:
+            self._operation = None
             self.busy = None
             self.guard.release()
 
@@ -203,17 +261,17 @@ class Session(Commands, Files):
         if method == 'ssh_setup':
             approved = params.get('approved')
             return await ssh_setup(
-                Profile(**params['profile']),
-                password=params.get('password') or "'",
+                self.profile if params.get('retry') else Profile(**params['profile']),
+                password=(self._session_password if params.get('retry') else params.get('password')) or "'",
                 approved=SshSetup(**approved) if approved else None,
                 deployment=params.get('deployment', False),
             )
         if method == 'connect':
             return await self.connect(**params)
         if method == 'disconnect':
-            if self.recorder:
-                raise RuntimeError('Finish the recording first')
-            return await self.disconnect()
+            return await self.disconnect(force=bool(self.error and not self.status))
+        if method == 'reconnect':
+            return await self.reconnect()
         if method == 'save_profile':
             await asyncio.to_thread(save_profile, Profile(**params['profile']))
             self.profiles = await asyncio.to_thread(list_profiles)
@@ -278,11 +336,4 @@ class Session(Commands, Files):
 
     async def shutdown(self):
         self.closed.set()
-        try:
-            await self.release()
-        finally:
-            try:
-                if self.recorder:
-                    await self.recorder.__aexit__(None, None, None)
-            finally:
-                await self.disconnect()
+        await self.disconnect(force=bool(self.error and not self.status))

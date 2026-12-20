@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { reportFailure } from "./session";
+import { permissions, emptyState, reportFailure } from "./session";
 
 it("logs failures and sends only session failures to the banner", () => {
   const log = vi.fn();
@@ -12,4 +12,14 @@ it("logs failures and sends only session failures to the banner", () => {
   reportFailure("lease lost", { global: true }, log, banner);
   expect(banner).toHaveBeenCalledWith("lease lost");
   expect(log).toHaveBeenCalledTimes(3);
+});
+
+it("confirms active sessions and permits immediate exit after interruption", () => {
+  const live = { ...emptyState, connected: true, status: {} };
+  expect(permissions(live).confirmDisconnect).toBe(false);
+  expect(permissions({ ...live, recording: "teaching" }).confirmDisconnect).toBe(true);
+  expect(permissions({ ...live, controlling: true }).confirmDisconnect).toBe(true);
+  const lost = permissions({ ...live, controlling: true, status: null, error: "lost" });
+  expect(lost.interrupted).toBe(true);
+  expect(lost.confirmDisconnect).toBe(false);
 });

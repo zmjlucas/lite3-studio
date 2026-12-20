@@ -13,11 +13,12 @@ export async function verifyRoute(
   password: string | undefined,
   deployment: boolean,
   approve: (key: SshSetup) => Promise<boolean>,
+  retry = false,
 ) {
   if (!deployment && (profile.direct || profile.url)) return true;
   let approved: SshSetup | undefined;
   for (;;) {
-    const result: SshSetup = await call("ssh_setup", { profile, password, deployment, approved });
+    const result: SshSetup = await call("ssh_setup", { profile, password, deployment, approved, retry });
     if (result.verified) return true;
     if (result.missing_tools.length) {
       throw new Error(`Missing ${result.missing_tools.join(", ")}. Install OpenSSH Client in system settings, then restart Studio. If the service is running, you can use Direct HTTP to connect.`);
