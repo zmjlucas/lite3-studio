@@ -13,6 +13,7 @@ Run `python status.py` in your SDK environment. In a notebook, import `main` fro
 | `Control mode hardware` | The service can accept commands. Check each device before an operation. |
 | `readonly` or `disabled` | Ask the operator which control mode this robot needs. |
 | A controller name | A client owns the control lease. You can continue to read status. |
+| `Standing hold True` | The service can keep the dog standing after the controller releases the lease. Check the [standing hold](devices.md#keep-the-dog-standing) before you take control. |
 | `Emergency stop True` | Find the reason for the stop. Keep the robot stopped until the operator clears it. |
 | `Fresh feedback False` | Check [dog feedback](devices.md#read-feedback) before you use the reported posture. |
 | A connection error | Check [the route and service](connections.md) or use the [fault guide](troubleshooting.md). |
@@ -22,6 +23,7 @@ Run `python status.py` in your SDK environment. In a notebook, import `main` fro
 
 ## Choose a task
 
+- [Connect with Lite3 Studio, edit a sequence or check for updates](studio.md).
 - [Save a profile or check the host before first installation](connections.md).
 - [Read joint angles and speaker feedback](devices.md), or [save a camera frame](cameras.md).
 - [Take control and handle cancellation](control.md).

@@ -14,6 +14,21 @@ Save the example as `sequence.py`. Run `python sequence.py` in a new directory. 
 
 To add a named arm pose, call `plan.save_pose("inspection", elbow=Deg(30))` and then `plan.move_to_pose("inspection")`. The JSON file includes the named pose. Review the starting position for each omitted joint.
 
+## Update an older standing step
+
+Replace each `dog.stand_still` step that uses `duration` before loading an older sequence. For a delay between steps, use `plan.wait(2.0)`. To request a [standing hold](devices.md#keep-the-dog-standing) during that delay, add these steps to a new plan outside a continuous group.
+
+```python
+from lite3.sdk import Sequence
+
+plan = Sequence()
+plan.dog.stand_still(True)
+plan.wait(2.0)
+plan.dog.stand_still(False)
+```
+
+The SDK saves the first command with `"args": {"enabled": true, "timeout": 30.0}`. The last command sets `enabled` to `false`. If execution ends before that step, check the hold before you release control. In [Studio](studio.md#edit-a-sequence), use the **enabled** checkbox for each command.
+
 ## Run after review
 
 !!! warning "The exported program can move the dog"

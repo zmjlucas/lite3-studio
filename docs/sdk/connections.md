@@ -36,9 +36,11 @@ Install OpenSSH with `ssh` and `scp`. Run `python inspect_host.py`. It checks th
 
 ## Install or upgrade the service
 
+The change to `dog.stand_still(enabled)` requires a compatible client and service. If the control check fails after a client update, compare the installed service with the package supplied with your SDK or [Studio](studio.md#check-for-updates). Camera compatibility is independent of control compatibility.
+
 Use the `Maintenance` object from the example. Check `inventory.data["installed"]`, then run `await service.doctor()` and inspect its `output` for missing dependencies. Compare the packaged build from `await service.payload()` with the inventory.
 
-1. Ask all operators to release control. Confirm that the robot has stopped.
+1. Ask the operator to check the [standing hold](devices.md#keep-the-dog-standing) and clear it before release. Confirm that the robot has stopped and all clients have released control. Starting the service can open the R5 serial port.
 2. With approval to change the host, call `await service.install()` for a first installation or `await service.upgrade()` for an existing service. Both operations upload the packaged service and restart it.
 3. Keep the returned `build_id` and `backup`. Run `await service.inspect()` again and compare the active build. Repeat the [status check](index.md).
 4. If activation fails, collect `await service.logs()`. Check the previous build with the operator before using `await service.rollback()`. See [upgrade recovery](troubleshooting.md#recover-an-upgrade).

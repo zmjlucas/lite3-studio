@@ -10,6 +10,7 @@ extra_css = ["assets/stylesheets/branding.css"]
 nav = [
   { "Use the SDK" = [
     { "Read your first status" = "index.md" },
+    { "Lite3 Studio" = "studio.md" },
     { "Connections and setup" = "connections.md" },
     { "Control and cancellation" = "control.md" },
     { "Dog, arm and speaker" = "devices.md" },

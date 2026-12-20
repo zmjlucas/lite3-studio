@@ -12,6 +12,7 @@ async def main() -> None:
         dog = await robot.dog.status()
         print("Posture", dog.feedback.posture)
         print("Fresh feedback", dog.feedback.fresh)
+        print("Standing hold", dog.stand_still)
 
 
 if __name__ == "__main__":

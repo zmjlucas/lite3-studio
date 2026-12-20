@@ -15,7 +15,12 @@ Run `python feedback.py`. This example reads three status records concurrently. 
 | `arm.cached_feedback` | The latest available sample. Check `fresh` and `moving` before using the angles. |
 | `speaker.enabled` and `age_s` | The last reported setting and its age. Either can be unknown. |
 
-For a new arm sample, use `state = await robot.arm.sample()` and check `state.observed` before reading `state.position_deg`. This request can access the serial device. For a passive monitor, use `await robot.arm.status()`.
+With the R5 enabled in hardware mode, Lite3 Service reads the idle arm about twice per second. This starts before you take control. During a move, the default rate for completion checks is 20 Hz. Use `arm = await robot.arm.status()` to read the cache. If the sample is missing or stale, wait for a fresh reading and check `arm.reason`.
+
+For an explicit device read, use `state = await robot.arm.sample()`. Check `state.observed` before you use `state.position_deg`. If `arm.reconnect_required` is true, follow the [arm recovery procedure](troubleshooting.md#restore-arm-feedback).
+
+!!! warning "Serial access at startup"
+    Opening the serial port can reset the R5 controller. Check the arm with the operator before you start or restart the service.
 
 ## Move the dog
 
@@ -27,11 +32,22 @@ Use a [control session](control.md). Confirm the current posture before each req
 | `move_forward()`, `move_backward()` | Set `speed` in m/s and `duration` in seconds. Maximum speed is 1.0 m/s. |
 | `move_left()`, `move_right()` | Use a positive speed up to 0.5 m/s. The method selects the direction. |
 | `turn_left()`, `turn_right()` | Set the turn rate in rad/s up to 0.3 rad/s. |
-| `stand_still(duration)` | Request a stationary interval in seconds. |
+| `stand_still(enabled, *, timeout=30.0)` | Set the [standing hold](#keep-the-dog-standing) on or off. Use a Boolean for `enabled`. |
 | `set_autonomous(enabled)` | Request a mode change. Check the reported result before movement. |
 | `toggle_crawl()` | Send one toggle. A repeated request can undo the first change. Inspect an uncertain result before any further action. |
 
 Await each call. The service and the active profile can impose tighter limits. `timeout` bounds an action. `duration` specifies the requested movement time.
+
+### Keep the dog standing
+
+Check that the dog is standing and balanced. With the operator's approval, call `await control.dog.stand_still(True)`. Check `(await robot.dog.status()).stand_still`. If the dog is lying down, the request fails with `dog_not_standing`. A stand request is a separate operation.
+
+The timeout limits how long the command can take. The hold has no timer. To end it, call `await control.dog.stand_still(False)` and check that the field is false. The dog can remain upright.
+
+!!! warning "The hold can outlast your session"
+    When the lease ends or expires, the service can continue to send heartbeats and zero velocity while standing feedback remains valid. Another client can take control and request movement. Check the dog and tell the next operator if you leave the hold on.
+
+A lie-down request, a dog stop, an emergency stop or service shutdown clears the hold. The service also clears it if the dog loses balance or standing feedback becomes unavailable.
 
 ### Held input
 

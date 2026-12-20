@@ -11,7 +11,8 @@ Start with the [status check](index.md). Record the exact error, the operation I
 | --- | --- |
 | Connection refused or timeout | Check the private network and the perception host `192.168.1.103`. For direct HTTP, check port `8080`. For SSH, verify the selected route and each host key. |
 | SSH opens but the service stays unavailable | Use [host inspection](connections.md#inspect-the-host-before-deployment) over SSH. Check `await service.status()` and `await service.logs()`. |
-| Cameras work but control is unavailable | Read `robot.compatibility.control` and the installed releases. Ask the operator to check the service build. |
+| Cameras work but control is unavailable | Read `robot.compatibility.control`. If the control protocols differ, check the [service upgrade procedure](connections.md#install-or-upgrade-the-service). |
+| Studio shows **Connection lost** | Check the robot and network. Use the [connection banner](studio.md#recover-a-connection) to reconnect as a viewer or return home. |
 | `ControlBusyError` | Finish the active operation. If a wait ended early, [reconcile its result](control.md#cancel-a-wait-or-a-task). |
 | Another owner holds the lease | Wait for the operator to release control. Read `state.owner` and `state.lease_active` again. |
 | Event loop error | Use the same loop from connection entry through exit. In a notebook, await your coroutine directly. |
@@ -22,8 +23,16 @@ Read `error.result` on `ExecutionError`, `VerificationError` or `CleanupError`. 
 
 - For stale dog feedback, check `feedback.age_s` and `feedback.reason`. Ask the operator to inspect the motion controller and its telemetry link. The default motion command endpoint is `192.168.1.120:43893`.
 - For a reported balance loss, stop and check the physical robot. Confirm stability before a new request.
-- If the R5 reports `reconnect_required`, inspect the controller, power and serial connection with the operator. After approval, call `await robot.arm.reconnect()` and check a fresh sample. A reconnect can clear a fault without proving the arm's position.
+- If `dog_not_standing` occurs when you enable a hold, check the posture and fresh feedback. Obtain approval for any [posture change](devices.md#move-the-dog).
 - For a target miss, compare the requested, resolved and observed angles. Check units and the permitted tolerance. Inspect the operation before you consider [relaxed verification](control.md#interpret-verification).
+
+## Restore arm feedback
+
+Read `arm = await robot.arm.status()`. A missed sample can recover on the next read. A serial or SSH fault can set `arm.reconnect_required` and suspend automatic reads.
+
+1. Check the physical arm, controller power and communication link with the operator. Wait for any active operation to end.
+2. If the service requests a reconnect, obtain approval and call `await robot.arm.reconnect()`. In Studio, select **Reconnect** in **Arm Status**.
+3. Read the status again. Check that `reconnect_required` is false and `cached_feedback` contains a fresh sample. Compare the reported angles with the physical arm before another command.
 
 ## Camera faults
 

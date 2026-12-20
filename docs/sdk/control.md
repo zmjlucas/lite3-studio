@@ -43,6 +43,8 @@ Run this example only when the robot is idle. It acquires control and uses timed
 
 ## Stop and inspect
 
+Before you release control, read `(await robot.dog.status()).stand_still`. If the [standing hold](devices.md#keep-the-dog-standing) must end with your session, call `await control.dog.stand_still(False)` while you still have control. Check the result. A released lease and an active hold can occur together.
+
 Call `await control.stop_and_release()` to end your session early. For an emergency, a viewer can call `await robot.emergency_stop()` independently of lease ownership. Confirm the physical stop and inspect `await robot.status()`.
 
 Only after the operator authorizes a reset, pass the latest `state.safety_revision` to `await robot.reset(state.safety_revision)`. Check the new state. A new motion request requires a new control session.
