@@ -9,16 +9,11 @@ import {Confirm} from "../TopBar"
 import Dropdown from "../Dropdown"
 import "./sequence.css"
 
-type Angle = {unit:"deg"|"rad",value:number}
-type Parameter = Angle | number | boolean | string
-type Step = {method:string, args:Record<string,Parameter>,group?:string,pose?:string}
+import { type Angle, type Step, type Parameter, makeStep, draftFor, updateDraft, validateStep } from "./sequenceValidation"
 type Doc = {version:number,steps:Step[],poses:Record<string,Record<string,Angle>>,constraints:object}
 const dog = ["stand_up","lie_down","move_forward","move_backward","move_left","move_right","turn_left","turn_right","stand_still","toggle_crawl","set_autonomous"]
-const moves = dog.slice(2,8).map(name=>"dog."+name)
 const methods = [...dog.map(name=>"dog."+name),"arm.move_to","arm.jog","arm.set_adaptive_elasticity","wait","checkpoint"]
-const joints = ["base","shoulder","elbow","wrist","hand"]
 const filters = [{name:"Lite3 sequence",extensions:["json"]}]
-const deg = (value:number):Angle=>({unit:"deg",value})
 const format = (v:Parameter) => typeof v==="object" ? v.value+(v.unit==="deg"?"°":" rad"):String(v)
 
 function phaseTone(phase: string) {
@@ -28,49 +23,42 @@ function phaseTone(phase: string) {
   return "badge warn mono"
 }
 
-function makeStep(method:string, target:Record<string,number>, step:number): Step {
-  if (method==="wait") return {method,args:{seconds:1}}
-  if (method==="checkpoint") return {method,args:{label:"Check position"}}
-  const args:Step["args"]=method.startsWith("arm.")?{}:{timeout:30}
-  if(moves.includes(method)) Object.assign(args,{duration:1,speed:.1})
-  if(method==="dog.stand_still" || method.includes("set_")) args.enabled=true
-  if(method==="arm.jog") args.elbow=deg(step)
-  if(method==="arm.move_to") for (const [key,v] of Object.entries(target)) args[key]=deg(v)
-  return {method,args}
-}
-
-function Properties({step,apply}:{step:Step, apply:(step:Step)=>void}) {
-  const [draft, setDraft] = useState<Step>(step)
-  function set(key:string,value?:Parameter) {
-    const args = {...draft.args}
-    if(value===undefined) delete args[key]
-    else args[key]=value
-    setDraft({...draft,args})
-  }
-  const entries = Object.entries(draft.args)
+export function Properties({step, apply, error, clear}: {
+  step: Step; apply: (step: Step) => void; error?: React.ReactNode; clear(): void;
+}) {
+  const initial = draftFor(step);
+  const [draft, setDraft] = useState(initial);
+  const {errors, units, result} = validateStep(step, draft);
+  const dirty = Object.keys(draft).some(key => draft[key] !== initial[key]);
   return <section className="step-inspector" aria-label="Step properties">
     <div className="step-inspector-head">
-      <strong className="mono">{step.pose??step.method}</strong>
+      <strong className="mono">{step.pose ?? step.method}</strong>
       {step.pose && <span className="badge mono">pose</span>}
     </div>
     <div className="stack step-fields">
-      {entries.length === 0 && <span className="muted">No configurable parameters.</span>}
-      {entries.map(([key,v])=><div className="step-parameter" key={key}>
-        <span className="step-parameter-name">{key.replaceAll("_"," ")}</span>
-        <div className="step-parameter-control">
-          {typeof v==="boolean"? <input aria-label={key} type="checkbox" checked={v} onChange={e=>set(key,e.target.checked)}/> :
-            <input className="mono" aria-label={key} type={typeof v==="string"?"text":"number"} step="any" value={typeof v==="object"?v.value:v}
-              onChange={e=>set(key,typeof v==="object"?{...v,value:+e.target.value}:typeof v==="number"?+e.target.value:e.target.value)}/>}
-          {typeof v==="object" && <span className="param-unit mono">{v.unit}</span>}
-          {joints.includes(key) && <button type="button" className="step-remove-btn" title="Remove joint" aria-label={"Remove " + key} onClick={()=>set(key)}><Trash2 size={12}/></button>}
-        </div>
-      </div>)}
-      {step.method==="arm.move_to" && !step.pose && <div className="step-joint-chips">{joints.filter(j=>!(j in draft.args)).map(j=>
-        <button type="button" key={j} onClick={()=>set(j,deg(0))}>+ {j}</button>)}</div>}
-      {moves.includes(step.method) && <label className="step-group-field">Continuous group
-        <input placeholder="Separate movement" value={draft.group??""}
-          onChange={e=>setDraft({...draft,group:e.target.value||undefined})}/></label>}
-      <button type="button" className="step-apply-btn" onClick={()=>apply(draft)}>Apply changes</button>
+      {step.method === "arm.jog" && <small className="muted">Enter a change to select one joint.</small>}
+      {Object.entries(draft).map(([key, value]) => {
+        const wide = key === "label" || key === "group";
+        function change(next: string | boolean) {
+          clear();
+          setDraft(updateDraft(step, draft, key, next));
+        }
+        return <div className="step-parameter" key={key}>
+          <span className="step-parameter-name">{key === "group" ? "Continuous group" : key}</span>
+          {typeof value === "boolean" ?
+            <input aria-label={key} type="checkbox" checked={value} onChange={e => change(e.target.checked)}/> :
+            key === "interpolation" ? <Dropdown label="Interpolation" value={value || "default"}
+              options={[{value:"default", label:"Default"}, {value:"quintic", label:"Quintic"}]}
+              onChange={v => change(v === "default" ? "" : v)}/> :
+            <input aria-label={key} className={wide ? "step-text" : "mono"} inputMode={wide ? "text" : "decimal"}
+              aria-invalid={!!errors[key]} value={value} onChange={e => change(e.target.value)}/>}
+          {!wide && <span className="param-unit mono">{units[key]}</span>}
+          {errors[key] && <span className="field-error">{errors[key]}</span>}
+        </div>;
+      })}
+      {error}
+      <button type="button" className={dirty ? "step-apply-btn primary" : "step-apply-btn"}
+        disabled={!dirty || !!Object.keys(errors).length} onClick={() => apply(result)}>Apply changes</button>
     </div>
   </section>
 }
@@ -118,7 +106,7 @@ export default function SequenceEditor() {
   }
   const fileName = state.path?.split(/[\\/]/).pop()??"Untitled"
   return <div onInputCapture={clearError} className="panel sequence-editor stack">
-    {inlineError}
+    {!selected && inlineError}
     <div className="seq-toolbar">
       <button type="button" title="New" onClick={()=>load("new")}><FilePlus size={14}/>New</button>
       <button type="button" onClick={()=>load("open")}><FolderOpen size={14}/>Open</button>
@@ -139,8 +127,7 @@ export default function SequenceEditor() {
         options={methods.map(value=>({value,label:value}))}/>
       <button
         type="button"
-        disabled={running||(method==="arm.move_to"&&!Object.keys(state.target).length)}
-        title={method==="arm.move_to"&&!Object.keys(state.target).length ? "Set an arm target first" : "Add step"}
+        disabled={running} title="Add step"
         onClick={()=>add(makeStep(method,state.target,armDefaults.step))}
       ><Plus size={14}/>Add step</button>
       <fieldset className="seq-reorder" aria-label="Reorder step">
@@ -157,7 +144,7 @@ export default function SequenceEditor() {
       <div className="step-list">{doc.steps.length===0?<div className="empty">No steps yet</div>:
         doc.steps.map((step,i)=>{
           const tracePhase = evidence?.trace[i]?.phase
-          return <button type="button" key={i} className={i===index?"chosen":""} onClick={()=>select(i)}>
+          return <button type="button" key={i} className={i===index?"chosen":""} onClick={()=>{clearError();select(i)}}>
             <span className="step-index mono">{String(i+1).padStart(2,"0")}</span>
             <span className="step-name mono">{step.pose??step.method}{step.group?" · "+step.group:""}</span>
             <small className="mono">{Object.entries(step.args).filter(([k])=>k!=="timeout").map(([k,v])=>k+" "+format(v)).join(" · ")}</small>
@@ -165,7 +152,7 @@ export default function SequenceEditor() {
               <span className="step-marker">{evidence?.next_index===i?"▶":""}</span>}
           </button>
         })}</div>
-      {selected && <Properties key={index+JSON.stringify(selected)} step={selected}
+      {selected && <Properties key={index+JSON.stringify(selected)} step={selected} error={inlineError} clear={clearError}
         apply={s=>void change(doc.steps.map((item,i)=>i===index?s:item))}/>}
     </div>
     {evidence?.trace[index] && <details className="seq-trace"><summary>Step {index+1} outcome · {evidence.trace[index].phase}</summary>
