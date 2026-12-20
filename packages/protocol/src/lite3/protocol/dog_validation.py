@@ -118,6 +118,7 @@ _DOG_STATUS = _shape({
     'actions_enabled': _boolean,
     'capabilities': _DOG_CAPABILITIES, 'posture_action': _nullable(_DOG_POSTURE),
     'autonomous_action': _nullable(_DOG_AUTONOMOUS), 'crawl_action': _nullable(_DOG_CRAWL),
+    'stand_still': _boolean,
     'crawl_supported': _boolean,
     'raw_velocity_ready': _boolean,
     'relaxed_velocity_ready': _boolean,

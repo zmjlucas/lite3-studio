@@ -67,7 +67,9 @@ export default function DogControl() {
       <fieldset className="grid2 dog-actions" disabled={!allowed || keyboard || preparing}>
         <button type="button" onClick={() => execute("stand_up")}>Stand up</button>
         <button type="button" onClick={() => execute("lie_down")}>Lie down</button>
-        <button type="button" onClick={() => execute("stand_still", { duration })}>Stand still</button>
+        <button type="button" aria-pressed={!!dog?.stand_still} className={dog?.stand_still ? "chosen" : ""}
+          onClick={() => execute("stand_still", { enabled: !dog?.stand_still })}>
+          Stand still {dog?.stand_still ? "on" : "off"}</button>
         <button type="button" disabled={!dog?.crawl_supported} onClick={() => execute("toggle_crawl")}>Toggle crawl</button>
         <button type="button" onClick={() => execute("set_autonomous", { enabled: true })}>Autonomous on</button>
         <button type="button" onClick={() => execute("set_autonomous", { enabled: false })}>Autonomous off</button>

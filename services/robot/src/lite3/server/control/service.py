@@ -352,6 +352,7 @@ class ControlService:
                 self._arm_gateway.stop(reason, reason_code=reason_code)
             else:
                 self._arm_gateway.stop(reason)
+        stopping = stopping and not self._dog.stand_still
         if stopping:
             self._stop_remaining = STOP_BURSTS
             self._next_stop = self._clock()
@@ -448,9 +449,16 @@ class ControlService:
                     return
                 self._next_stop = now + PERIOD
             else:
-                if self._dog.phase not in ('preparing', 'ready', 'moving') or now < self._next_cycle:
+                holding = self._dog.stand_still and self._dog.phase == 'disarmed'
+                if now < self._next_cycle or (not holding and self._dog.phase not in ('preparing', 'ready', 'moving')):
                     return
                 self._next_cycle = now + (MANUAL_PERIOD if self._dog.manual_output else PERIOD)
+                if holding:
+                    # No lease is needed for this fixed set of zero-output packets.
+                    for packet in (_command(HEARTBEAT),) + DogTransitions.zero_packets():
+                        if generation != self._generation or not self._send(packet):
+                            break
+                    return
         if stopping:
             # Cancel legacy voice actions that may have been started by another
             # controller before sending the remaining stop packets.

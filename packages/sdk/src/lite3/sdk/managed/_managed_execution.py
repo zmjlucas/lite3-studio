@@ -19,7 +19,7 @@ from ._managed_step import _StepRunner
 from ._step_evidence import _Step
 from lite3.protocol.verification import Decision, ReasonCode, decide, reason_code
 from ._managed_types import (
-    ActionResult, ManagedAction, SequenceResult, StandStill, Stall, _Abort, _capabilities, _EnableHolding,
+    ActionResult, ManagedAction, SequenceResult, Stall, _Abort, _capabilities, _EnableHolding,
     _HeartbeatFailure,
 )
 from lite3.protocol.wire import ControlStatus
@@ -305,7 +305,7 @@ class _Execution:
                     # Identify the failed preflight without creating a trace for an unsent action.
                     self.step_index = index
                     raise
-            if len(self.actions) > 1 or isinstance(steps[0], StandStill) or self.retain_lease:
+            if len(self.actions) > 1 or self.retain_lease:
                 return self._sequences._execute_shared(steps, self, state)
             self.check()
             result, observed, terminal_observed = self._steps._run_step(steps[0], self)

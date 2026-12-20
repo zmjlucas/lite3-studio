@@ -57,14 +57,15 @@ class DogAction(_TimedAction):
 
 @dataclass(frozen=True)
 class StandStill(_TimedAction):
-    """Keep the dog standing in place for a duration in seconds."""
+    """Keep the dog standing between control sessions until disabled."""
 
-    duration: float
+    enabled: bool
     timeout: float = 30.0
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        _number(self.duration, 'duration')
+        if type(self.enabled) is not bool:
+            raise ValueError('enabled must be a boolean')
 
 
 @dataclass(frozen=True)
@@ -225,13 +226,13 @@ def _number(value: float, name: str, maximum: Optional[float] = None) -> None:
 def _validate(action: ManagedAction) -> None:
     if isinstance(action, DogAction):
         validate_dog_action(action.name, action.speed, action.duration)
-    elif isinstance(action, (StandStill, Stall)):
+    elif isinstance(action, Stall):
         _number(action.duration, 'duration')
     elif isinstance(action, _EnableHolding):
         pass
     elif isinstance(action, SetHolding):
         raise ValueError('SetHolding is available only through run')
-    elif isinstance(action, (SetAutonomous, SetAdaptiveElasticity)):
+    elif isinstance(action, (StandStill, SetAutonomous, SetAdaptiveElasticity)):
         if type(action.enabled) is not bool:
             raise ValueError('enabled must be a boolean')
     elif isinstance(action, ToggleCrawl):

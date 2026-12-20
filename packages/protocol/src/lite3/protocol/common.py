@@ -5,7 +5,7 @@ from typing import Literal, TypedDict
 PROTOCOL_HEADER = 'X-Lite3-Dev-Protocol'
 
 
-PROTOCOL_VERSION = '15'
+PROTOCOL_VERSION = '16'
 
 
 CAMERA_PROTOCOL_HEADER = 'X-Lite3-Camera-Protocol'

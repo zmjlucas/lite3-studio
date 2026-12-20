@@ -56,6 +56,7 @@ class DogTransitions:
     def __init__(self, context, clock) -> None:
         self._context = context
         self._clock = clock
+        self.stand_still = False
         self._actions = DogActions(clock)
         self._crawl = CrawlToggle(context, clock)
         self._phase: 'DogPhase' = 'disarmed'
@@ -115,7 +116,14 @@ class DogTransitions:
             self._autonomous_action.update(phase=action_phase, reason=reason)
             if reason_code is not None:
                 self._autonomous_action['reason_code'] = reason_code
+        manual = self._drive.manual
         self._drive.clear()
+        if (reason not in ('release', 'expired') or action_phase != 'cancelled'
+                or (self.stand_still and not self._feedback_locked()['motion_ready'])):
+            self.stand_still = False
+        if self.stand_still:
+            self._drive.manual = manual
+            self._context.schedule(self._clock())
 
     def stop_started(self, stopping, error):
         self._phase = 'stopping' if stopping else ('error' if error else 'disarmed')
@@ -148,6 +156,7 @@ class DogTransitions:
                                   if self._autonomous_action else None),
             'crawl_action': (cast('DogCrawlStatus', dict(self._crawl.action))
                              if self._crawl.action else None),
+            'stand_still': self.stand_still,
             'crawl_supported': True,
             'actions_enabled': (actions_allowed and self._phase in ('disarmed', 'ready') and feedback['standing']),
             'motion_enabled': motion_allowed,
@@ -162,8 +171,22 @@ class DogTransitions:
             raise self._context.error_type('invalid_request', 'strict must be a boolean')
         if action in POSTURE_ROUTES:
             self._phase = self._posture.request(action, body, strict, self._phase, self._drive.manual)
+            if POSTURE_ROUTES[action][1] == 'lying':
+                self.stand_still = False
             self._actions.invalidate_continuation()
             self._context.schedule(self._clock())
+        elif action == 'dog/stand-still':
+            fields = ('lease', 'seq', 'enabled')
+            self._context.fields(body, fields, fields)
+            enabled = body.pop('enabled')
+            if type(enabled) is not bool:
+                raise self._context.error_type('invalid_request', 'enabled must be a boolean')
+            if enabled:
+                self._phase = self._drive.request('dog/prepare-drive', body, self._phase, True)
+            else:
+                sequence = self._context.motion(body)
+                self._context.accept(sequence)
+            self.stand_still = enabled
         elif action == 'dog/set-autonomous':
             self._request_mode(body, strict)
         elif action == 'dog/toggle-crawl':
@@ -257,6 +280,14 @@ class DogTransitions:
         self._context.schedule(self._clock())
 
     def expire(self, now):
+        if self.stand_still:
+            feedback = self._feedback_locked()
+            if balance_lost(feedback):
+                self._context.stop('Dog lost balance', 'fault', 'dog_unbalanced')
+                return
+            if not feedback['motion_ready']:
+                self._context.stop('Standing feedback lost', 'fault', 'feedback_unavailable')
+                return
         if self.driving or self._drive.ending or (self._phase == 'preparing' and self._drive.prepare_deadline):
             self._drive.expire(self._phase, now)
         elif self._actions.running:
@@ -386,6 +417,6 @@ class DogTransitions:
 
 
 DOG_REQUESTS = frozenset(POSTURE_ROUTES) | frozenset((
-    'dog/set-autonomous', 'dog/toggle-crawl', 'dog/action', 'dog/action/sequence',
+    'dog/stand-still', 'dog/set-autonomous', 'dog/toggle-crawl', 'dog/action', 'dog/action/sequence',
     'dog/prepare-drive', 'dog/velocity', 'dog/end-drive',
 ))

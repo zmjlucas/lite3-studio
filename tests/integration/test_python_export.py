@@ -21,6 +21,13 @@ TARGET = 'http://127.0.0.1:8080'
 
 
 class PythonExportTests(unittest.IsolatedAsyncioTestCase):
+    def test_standing_hold_round_trip(self):
+        sequence = Sequence()
+        sequence.dog.stand_still(True)
+        sequence.dog.stand_still(False, timeout=4)
+        for mode, program in self.programs(sequence):
+            self.assertEqual(program['build']().to_dict(), sequence.to_dict(), mode)
+
     def programs(self, sequence, **options):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'review.py'

@@ -67,7 +67,7 @@ class DogCommands(Commands[T]):
     def lie_down(self, *, timeout: float = 30.) -> T:
         return self._send('dog.lie_down', locals())
 
-    def stand_still(self, duration: float, *, timeout: float = 30.) -> T:
+    def stand_still(self, enabled: bool, *, timeout: float = 30.) -> T:
         return self._send('dog.stand_still', locals())
 
     def set_autonomous(self, enabled: bool, *, timeout: float = 30.) -> T:

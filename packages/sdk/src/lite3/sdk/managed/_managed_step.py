@@ -128,48 +128,37 @@ class _StepRunner:
                 return
             raise _Abort('fault', 'Stand up explicitly before walking',
                          ReasonCode.DOG_NOT_STANDING if feedback['fresh'] else ReasonCode.FEEDBACK_UNAVAILABLE)
-        if dog['phase'] == 'disarmed' and isinstance(step.action, StandStill):
-            step.status = self._motion(step, execution, 'dog/prepare-drive')
-            while step.status['dog']['phase'] == 'preparing':
-                execution.pause(self._poll_interval)
-                step.status = execution.request('status', _records.control_status)
 
     def _submit(self, step: _Step, execution: _Execution) -> Optional[ActionResult]:
         action = step.action
         assert not isinstance(action, SetHolding)  # Holding is handled before execution.
-        if isinstance(action, (Stall, StandStill)):
-            if isinstance(action, StandStill):
+        if isinstance(action, StandStill):
+            if action.enabled:
                 self._prepare_dog(step, execution)
+            execution.start_action(action.timeout)
+            step.attempted = True
+            step.status = self._motion(step, execution, 'dog/stand-still', {'enabled': action.enabled})
+            while action.enabled and step.status['dog']['phase'] == 'preparing':
+                step.check(execution)
+                execution.pause(self._poll_interval)
+                step.status = execution.request('status', _records.control_status)
+            if step.status['dog']['stand_still'] is not action.enabled or not step.status['lease_active']:
+                raise _Abort('fault', 'Standing hold was not confirmed')
+            return step.result('completed')
+        if isinstance(action, Stall):
             step.check(execution)
             step.attempted = True
             execution.start_action()
             end = execution.monotonic() + min(action.duration, action.timeout)
             while True:
                 step.check(execution)
-                if isinstance(action, StandStill):
-                    assert step.status is not None
-                    dog = step.status['dog']
-                    if not step.status['lease_active'] or dog['phase'] != 'ready':
-                        raise _Abort('fault', 'Dog lost standing readiness or ownership')
-                    feedback = dog['feedback']
-                    if balance_lost(feedback):
-                        raise _Abort('fault', 'Dog lost balance', ReasonCode.DOG_UNBALANCED)
-                    if not execution.strict and feedback_missing(feedback):
-                        step.reason_code = ReasonCode.FEEDBACK_UNAVAILABLE
-                        execution.warn_missing_feedback(step.status)
-                    elif not feedback['fresh'] or not feedback['standing']:
-                        raise _Abort('fault', 'Dog lost standing readiness', ReasonCode.FEEDBACK_UNAVAILABLE)
                 remaining = end - execution.monotonic()
                 if remaining <= 0:
                     if action.duration > action.timeout:
                         step.reason_code = ReasonCode.ACTION_TIMEOUT
                         return step.result('timed_out', 'Managed action timeout elapsed')
-                    if step.reason_code == ReasonCode.FEEDBACK_UNAVAILABLE:
-                        return step.result('commanded_unverified', 'Standing could not be confirmed')
                     return step.result('completed')
                 execution.pause(min(self._poll_interval, remaining))
-                if isinstance(action, StandStill):
-                    step.status = execution.request('status', _records.control_status)
         elif isinstance(action, _EnableHolding):
             step.check(execution)
             step.attempted = True

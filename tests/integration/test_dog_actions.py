@@ -1,5 +1,6 @@
 """Timed actions exercise the real writer with a clock and a datagram sink."""
 from contextlib import redirect_stdout
+import asyncio
 import io
 import json
 import unittest
@@ -48,6 +49,62 @@ class DogActionTests(unittest.TestCase):
         self.clock.advance(seconds)
         self.service._dog_state._accept_datagram(state_packet(motion=motion), ('127.0.0.1', 50000))
         self.service._tick()
+
+    def test_sdk_hold_from_disarmed_and_balance_override(self):
+        async def enable():
+            async with sdk.Robot('http://127.0.0.1:8080', startup_hook=None) as robot:
+                async with robot.control() as owner:
+                    result = await owner.dog.stand_still(True)
+                    self.assertEqual(result.phase, 'completed', result)
+                self.assertTrue((await robot.status()).dog.stand_still)
+
+        self.tick_after(0)
+        with patch('lite3.sdk._client.build_opener', return_value=ControlEndpoint(self.service)), patch(
+            'lite3.sdk.managed._managed_execution._Execution.pause', side_effect=self.tick_after
+        ):
+            asyncio.run(enable())
+        self.service._dog_state._accept_datagram(state_packet(need_move=1), ('127.0.0.1', 50000))
+        self.service._tick()
+        self.assertFalse(self.service.status()['dog']['stand_still'])
+        self.assertEqual(self.service.status()['dog']['phase'], 'stopping')
+
+    def test_hold_survives_release_and_allows_new_control(self):
+        self.ready()
+        self.service.dispatch('dog/stand-still', dict(lease=self.lease, seq=2, enabled=True))
+        self.service.dispatch('control/release', dict(lease=self.lease))
+        self.tick_after(.1)
+        self.assertTrue(self.service.status()['dog']['stand_still'])
+        self.assertIn(control.HEARTBEAT, [p[0] for p in self.sink.packets])
+        self.assertEqual([p[1] for p in self.sink.packets if p[2] == 1], [0, 0, 0])
+        lease = self.service.dispatch('control/acquire', dict(owner='next'))['lease']
+        self.service.dispatch('dog/stand-still', dict(lease=lease, seq=1, enabled=False))
+        self.assertFalse(self.service.status()['dog']['stand_still'])
+
+    def test_hold_stops_velocity_on_expiry_and_yields_to_estop(self):
+        self.ready()
+        self.service.dispatch('dog/stand-still', dict(lease=self.lease, seq=2, enabled=True))
+        self.service.dispatch('dog/velocity', dict(lease=self.lease, seq=3, vx=.1, vy=0, yaw=0, ttl=.2))
+        self.tick_after(.01)
+        self.sink.packets.clear()
+        self.tick_after(2.1)
+        self.assertFalse(self.service.status()['lease_active'])
+        self.assertTrue(self.service.status()['dog']['stand_still'])
+        self.assertEqual([p[1] for p in self.sink.packets if p[2] == 1], [0, 0, 0])
+        self.service.dispatch('control/estop', {})
+        self.assertFalse(self.service.status()['dog']['stand_still'])
+        finish_stop(self.service, self.clock)
+        self.assertIn(control.STATIONARY, [p[0] for p in self.sink.packets])
+
+    def test_hold_rejects_lying_and_clears_on_lie_down(self):
+        self.ready()
+        self.service._dog_state._accept_datagram(state_packet(basic=1), ('127.0.0.1', 50000))
+        with self.assertRaises(control.ControlError) as caught:
+            self.service.dispatch('dog/stand-still', dict(lease=self.lease, seq=2, enabled=True))
+        self.assertEqual(caught.exception.code, 'dog_not_standing')
+        self.tick_after(.05)
+        self.service.dispatch('dog/stand-still', dict(lease=self.lease, seq=3, enabled=True))
+        self.service.dispatch('dog/lie-down', dict(lease=self.lease, seq=4))
+        self.assertFalse(self.service.status()['dog']['stand_still'])
 
     def test_direction_actions_clear_axes_and_return_to_ready_under_one_owner(self):
         self.ready()

@@ -8,6 +8,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
 
+from lite3.protocol.common import PROTOCOL_VERSION
 from lite3.deployment.remote_helpers import manage_service
 
 
@@ -25,7 +26,7 @@ class ActivationTests(unittest.TestCase):
         self.connection = connection.start().return_value
         self.addCleanup(connection.stop)
         self.response = self.connection.getresponse.return_value
-        self.response.getheader.return_value = '15'
+        self.response.getheader.return_value = PROTOCOL_VERSION
         self.response.status = 200
         self.response.read.return_value = json.dumps(dict(pid=42, expires_at=time.monotonic() + 5)).encode()
 

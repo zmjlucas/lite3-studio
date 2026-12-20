@@ -189,6 +189,7 @@ class DogStatus(TypedDict):
     posture_action: Optional[DogPostureStatus]
     autonomous_action: Optional[DogAutonomousStatus]
     crawl_action: Optional[DogCrawlStatus]
+    stand_still: bool
     crawl_supported: bool
 
 

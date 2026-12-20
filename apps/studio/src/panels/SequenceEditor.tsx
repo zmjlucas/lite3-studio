@@ -33,8 +33,7 @@ function makeStep(method:string, target:Record<string,number>, step:number): Ste
   if (method==="checkpoint") return {method,args:{label:"Check position"}}
   const args:Step["args"]=method.startsWith("arm.")?{}:{timeout:30}
   if(moves.includes(method)) Object.assign(args,{duration:1,speed:.1})
-  if(method==="dog.stand_still") args.duration=1
-  if(method.includes("set_")) args.enabled=true
+  if(method==="dog.stand_still" || method.includes("set_")) args.enabled=true
   if(method==="arm.jog") args.elbow=deg(step)
   if(method==="arm.move_to") for (const [key,v] of Object.entries(target)) args[key]=deg(v)
   return {method,args}

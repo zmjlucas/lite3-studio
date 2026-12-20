@@ -48,6 +48,7 @@ _REQUEST_DEFINITIONS: Dict[str, _RequestShape] = {
     'dog/stand-up-if-not': _RequestShape(('lease', 'seq'), ('strict', 'prepare_for_motion')),
     'dog/lie-down': _MOTION_REQUEST,
     'dog/lie-down-if-not': _MOTION_REQUEST,
+    'dog/stand-still': _RequestShape(('lease', 'seq', 'enabled'), ('strict',)),
     'dog/set-autonomous': _RequestShape(('lease', 'seq', 'enabled'), ('strict',)),
     'dog/toggle-crawl': _MOTION_REQUEST,
     'dog/action': _DOG_ACTION_REQUEST,
