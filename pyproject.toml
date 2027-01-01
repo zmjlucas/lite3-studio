@@ -9,7 +9,7 @@ description = "Development commands for Lite3 Studio and the Python SDK"
 requires-python = ">=3.11"
 dependencies = [
     "mcap>=1.7,<2",
-    "rich>=13.9.4,<15",
+    "rich>=13.9.4,<16",
     "typing-extensions>=4.13",
 ]
 
