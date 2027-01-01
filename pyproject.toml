@@ -17,7 +17,7 @@ dependencies = [
 default-groups = ["dev", "ssh-tests"]
 
 [dependency-groups]
-ssh-tests = ["asyncssh==2.24.2"]
+ssh-tests = ["asyncssh==2.25.0"]
 dev = [
     "build>=1.2,<2",
     "hatchling>=1.26",
